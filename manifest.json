@@ -1,0 +1,15 @@
+{
+  "name": "Orbit Tasks",
+  "short_name": "Orbit",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0d111d",
+  "theme_color": "#0d111d",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

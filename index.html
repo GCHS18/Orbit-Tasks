@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="sunrise">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -7,21 +7,94 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0d111d" />
   <style>
-    :root {
+    :root,
+    [data-theme="sunrise"] {
       --bg-base: #0a0e1a;
-      --surface: rgba(17, 24, 39, 0.72);
-      --surface-hover: rgba(30, 41, 59, 0.82);
-      --border: rgba(255, 255, 255, 0.12);
+      --surface: rgba(15, 22, 38, 0.56);
+      --surface-header: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.14);
       --border-strong: rgba(246, 184, 126, 0.45);
       --text: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-muted: #a6b4c8;
       --accent: #f6b87e;
       --accent-2: #67e8f9;
+      --btn-grad-1: #f6b87e;
+      --btn-grad-2: #e89b5d;
+      --btn-text: #111827;
+      --bg-gradient:
+        radial-gradient(circle at 58% 82%, rgba(255, 224, 178, 0.55) 0%, rgba(246, 184, 126, 0.22) 14%, transparent 38%),
+        radial-gradient(ellipse 120% 55% at 62% 112%, rgba(92, 138, 168, 0.55) 0%, rgba(30, 58, 95, 0.72) 38%, transparent 72%),
+        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.16) 1px, transparent 1.5px),
+        radial-gradient(circle at 75% 18%, rgba(255, 255, 255, 0.2) 1px, transparent 1.5px),
+        linear-gradient(180deg, #090d19 0%, #141c33 48%, #1e2d45 78%, #131c2e 100%);
       --danger: #f87171;
-      --success: #4ade80;
       --radius: 16px;
       --radius-sm: 10px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+      --blur: 4px;
+    }
+
+    [data-theme="nebula"] {
+      --bg-base: #10091c;
+      --surface: rgba(24, 15, 42, 0.56);
+      --border: rgba(216, 180, 254, 0.18);
+      --border-strong: rgba(192, 132, 252, 0.5);
+      --accent: #c084fc;
+      --accent-2: #f472b6;
+      --btn-grad-1: #c084fc;
+      --btn-grad-2: #a855f7;
+      --btn-text: #0f071c;
+      --bg-gradient:
+        radial-gradient(circle at 25% 20%, rgba(192, 132, 252, 0.32) 0%, transparent 45%),
+        radial-gradient(circle at 80% 78%, rgba(244, 114, 182, 0.28) 0%, transparent 45%),
+        linear-gradient(180deg, #0d0719 0%, #1b1033 55%, #120924 100%);
+    }
+
+    [data-theme="ocean"] {
+      --bg-base: #06131c;
+      --surface: rgba(8, 26, 38, 0.56);
+      --border: rgba(103, 232, 249, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.5);
+      --accent: #38bdf8;
+      --accent-2: #2dd4bf;
+      --btn-grad-1: #38bdf8;
+      --btn-grad-2: #0ea5e9;
+      --btn-text: #04131c;
+      --bg-gradient:
+        radial-gradient(circle at 60% 85%, rgba(45, 212, 191, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 25% 25%, rgba(56, 189, 248, 0.24) 0%, transparent 45%),
+        linear-gradient(180deg, #040f17 0%, #0a2233 55%, #071926 100%);
+    }
+
+    [data-theme="emerald"] {
+      --bg-base: #071411;
+      --surface: rgba(10, 28, 23, 0.56);
+      --border: rgba(110, 231, 183, 0.18);
+      --border-strong: rgba(52, 211, 153, 0.48);
+      --accent: #34d399;
+      --accent-2: #a7f3d0;
+      --btn-grad-1: #34d399;
+      --btn-grad-2: #10b981;
+      --btn-text: #051c16;
+      --bg-gradient:
+        radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.26) 0%, transparent 45%),
+        radial-gradient(circle at 20% 25%, rgba(52, 211, 153, 0.18) 0%, transparent 45%),
+        linear-gradient(180deg, #05100d 0%, #0c261f 55%, #071713 100%);
+    }
+
+    [data-theme="slate"] {
+      --bg-base: #090b10;
+      --surface: rgba(18, 22, 30, 0.58);
+      --border: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(226, 232, 240, 0.4);
+      --accent: #e2e8f0;
+      --accent-2: #94a3b8;
+      --btn-grad-1: #f1f5f9;
+      --btn-grad-2: #cbd5e1;
+      --btn-text: #0f172a;
+      --bg-gradient:
+        radial-gradient(circle at 50% 100%, rgba(71, 85, 105, 0.32) 0%, transparent 55%),
+        linear-gradient(180deg, #090b10 0%, #111622 55%, #0c0f17 100%);
     }
 
     * {
@@ -41,19 +114,12 @@
       overflow-x: hidden;
     }
 
-    /* Dedicated fixed background stack */
     #bg-layer {
       position: fixed;
       inset: 0;
       z-index: -3;
       background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 58% 82%, rgba(255, 224, 178, 0.55) 0%, rgba(246, 184, 126, 0.22) 14%, transparent 38%),
-        radial-gradient(ellipse 120% 55% at 62% 112%, rgba(92, 138, 168, 0.55) 0%, rgba(30, 58, 95, 0.72) 38%, transparent 72%),
-        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.14) 1px, transparent 1.5px),
-        radial-gradient(circle at 75% 18%, rgba(255, 255, 255, 0.18) 1px, transparent 1.5px),
-        radial-gradient(circle at 42% 35%, rgba(255, 255, 255, 0.12) 1px, transparent 1.5px),
-        linear-gradient(180deg, #090d19 0%, #141c33 48%, #1e2d45 78%, #131c2e 100%);
+      background-image: var(--bg-gradient);
       background-size: cover;
       background-position: center bottom;
       background-repeat: no-repeat;
@@ -63,7 +129,7 @@
       position: fixed;
       inset: 0;
       z-index: -2;
-      background: rgba(6, 10, 20, 0.35);
+      background: rgba(6, 10, 20, 0.25);
       pointer-events: none;
     }
 
@@ -75,19 +141,18 @@
       z-index: 1;
     }
 
-    /* Header */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding: 14px 18px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(var(--blur));
+      -webkit-backdrop-filter: blur(var(--blur));
       box-shadow: var(--shadow);
     }
 
@@ -112,7 +177,7 @@
       height: 10px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 0 12px var(--accent);
+      box-shadow: 0 0 10px var(--accent);
       display: inline-block;
     }
 
@@ -127,7 +192,6 @@
       gap: 8px;
     }
 
-    /* Buttons */
     button, .btn {
       font-family: inherit;
       font-size: 0.88rem;
@@ -155,23 +219,15 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #f6b87e, #e89b5d);
-      color: #111827;
+      background: linear-gradient(135deg, var(--btn-grad-1), var(--btn-grad-2));
+      color: var(--btn-text);
       border-color: transparent;
-    }
-
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #f8c594, #eea76d);
     }
 
     .btn-danger {
       background: rgba(248, 113, 113, 0.16);
       color: #fecaca;
       border-color: rgba(248, 113, 113, 0.35);
-    }
-
-    .btn-danger:hover {
-      background: rgba(248, 113, 113, 0.28);
     }
 
     .btn-icon {
@@ -187,15 +243,14 @@
       border-radius: 8px;
     }
 
-    /* Progress card */
     .progress-bar-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 16px;
       margin-bottom: 16px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(var(--blur));
+      -webkit-backdrop-filter: blur(var(--blur));
     }
 
     .progress-meta {
@@ -212,7 +267,7 @@
 
     .progress-track {
       height: 8px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -225,16 +280,20 @@
       transition: width 0.3s ease;
     }
 
-    /* Category card */
     .category-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      margin-bottom: 16px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      margin-bottom: 14px;
+      backdrop-filter: blur(var(--blur));
+      -webkit-backdrop-filter: blur(var(--blur));
       box-shadow: var(--shadow);
       overflow: hidden;
+    }
+
+    .category-card.completed-card {
+      border-color: rgba(255, 255, 255, 0.1);
+      opacity: 0.94;
     }
 
     .category-header {
@@ -242,9 +301,17 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 16px;
-      background: rgba(255, 255, 255, 0.04);
+      padding: 11px 14px;
+      background: var(--surface-header);
       border-bottom: 1px solid var(--border);
+    }
+
+    .category-card.collapsed .category-header {
+      border-bottom: none;
+    }
+
+    .category-card.collapsed .task-list {
+      display: none;
     }
 
     .category-title-group {
@@ -252,6 +319,18 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
+      cursor: pointer;
+      flex: 1;
+      user-select: none;
+    }
+
+    .collapse-chevron {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      width: 16px;
+      display: inline-flex;
+      justify-content: center;
+      transition: transform 0.18s ease;
     }
 
     .category-title {
@@ -261,6 +340,10 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .completed-card .category-title {
+      color: var(--accent-2);
     }
 
     .category-count {
@@ -277,7 +360,6 @@
       gap: 5px;
     }
 
-    /* Tasks */
     .task-list {
       display: flex;
       flex-direction: column;
@@ -293,10 +375,6 @@
       border-bottom: none;
     }
 
-    .task-item:hover {
-      background: rgba(255, 255, 255, 0.03);
-    }
-
     .task-row {
       display: flex;
       align-items: flex-start;
@@ -308,7 +386,7 @@
       height: 22px;
       min-width: 22px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.4);
       background: transparent;
       cursor: pointer;
       display: flex;
@@ -316,7 +394,7 @@
       justify-content: center;
       margin-top: 1px;
       padding: 0;
-      color: #0f172a;
+      color: var(--btn-text);
       font-size: 0.78rem;
       font-weight: 800;
     }
@@ -370,8 +448,12 @@
 
     .badge.daily {
       color: var(--accent);
-      border-color: rgba(246, 184, 126, 0.3);
-      background: rgba(246, 184, 126, 0.1);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .badge.origin {
+      color: var(--text-muted);
     }
 
     .task-actions {
@@ -380,11 +462,10 @@
       gap: 4px;
     }
 
-    /* Sub-steps */
     .steps-container {
       margin: 10px 0 2px 34px;
       padding-left: 12px;
-      border-left: 2px solid rgba(255, 255, 255, 0.12);
+      border-left: 2px solid rgba(255, 255, 255, 0.14);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -409,7 +490,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #0f172a;
+      color: var(--btn-text);
       font-size: 0.7rem;
       font-weight: 800;
     }
@@ -436,13 +517,12 @@
     }
 
     .empty-state {
-      padding: 18px 16px;
+      padding: 16px;
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
-    /* Inputs */
     input[type="text"],
     input[type="date"],
     input[type="time"],
@@ -452,7 +532,7 @@
       font-family: inherit;
       font-size: 0.9rem;
       color: var(--text);
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 9px 11px;
@@ -470,13 +550,12 @@
       font-size: 0.78rem;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 18, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(4, 8, 18, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -551,7 +630,7 @@
     }
 
     .settings-group-title {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--accent-2);
@@ -565,6 +644,34 @@
       gap: 8px;
     }
 
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .theme-btn {
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      justify-content: flex-start;
+    }
+
+    .theme-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .theme-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
     #bg-preview {
       width: 100%;
       height: 84px;
@@ -575,7 +682,6 @@
       display: none;
     }
 
-    /* Toast */
     #toast {
       position: fixed;
       bottom: 20px;
@@ -684,7 +790,7 @@
         <div class="field">
           <label class="checkbox-row">
             <input type="checkbox" id="task-daily" />
-            <span>Daily Repeatable (resets &amp; updates date every new day)</span>
+            <span>Daily Repeatable (resets &amp; returns to original category each day)</span>
           </label>
         </div>
         <div class="btn-row" style="justify-content: flex-end; margin-top: 18px;">
@@ -702,6 +808,32 @@
         <h2>Settings</h2>
         <button class="btn-icon" data-close="settings-modal">✕</button>
       </div>
+
+      <div class="settings-group-title">Theme</div>
+      <div class="theme-grid" id="theme-grid">
+        <button type="button" class="theme-btn" data-theme-choice="sunrise">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#f6b87e,#67e8f9);"></span>
+          Sunrise
+        </button>
+        <button type="button" class="theme-btn" data-theme-choice="nebula">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#c084fc,#f472b6);"></span>
+          Nebula
+        </button>
+        <button type="button" class="theme-btn" data-theme-choice="ocean">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#38bdf8,#2dd4bf);"></span>
+          Ocean
+        </button>
+        <button type="button" class="theme-btn" data-theme-choice="emerald">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#34d399,#a7f3d0);"></span>
+          Emerald
+        </button>
+        <button type="button" class="theme-btn" data-theme-choice="slate">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#e2e8f0,#64748b);"></span>
+          Slate
+        </button>
+      </div>
+
+      <hr class="section-divider" />
 
       <div class="settings-group-title">Daily Reset</div>
       <div class="btn-row" style="margin-bottom: 8px;">
@@ -731,8 +863,8 @@
       </div>
       <img id="bg-preview" alt="Background preview" />
       <div class="field" style="margin-top: 12px;">
-        <label for="overlay-slider">Overlay Darkness: <span id="overlay-value">35%</span></label>
-        <input type="range" id="overlay-slider" min="0" max="85" value="35" style="width:100%;" />
+        <label for="overlay-slider">Overlay Darkness: <span id="overlay-value">25%</span></label>
+        <input type="range" id="overlay-slider" min="0" max="85" value="25" style="width:100%;" />
       </div>
 
       <hr class="section-divider" />
@@ -762,6 +894,9 @@
     const STORAGE_KEY = 'orbit_tasks_state_v2';
     const BG_STORAGE_KEY = 'orbit_tasks_custom_bg_v1';
     const OVERLAY_STORAGE_KEY = 'orbit_tasks_overlay_v1';
+    const THEME_STORAGE_KEY = 'orbit_tasks_theme_v1';
+    const COLLAPSED_STORAGE_KEY = 'orbit_tasks_collapsed_v1';
+    const COMPLETED_CAT_ID = '__completed__';
 
     function getTodayDateString() {
       const now = new Date();
@@ -798,6 +933,7 @@
             id: uid('task'),
             title: 'Drink water & plan top 3 priorities',
             categoryId: 'morning',
+            originalCategoryId: 'morning',
             date: today,
             time: '07:30',
             repeatDaily: true,
@@ -811,6 +947,7 @@
             id: uid('task'),
             title: 'Review today’s work tasks',
             categoryId: 'work',
+            originalCategoryId: 'work',
             date: today,
             time: '09:00',
             repeatDaily: true,
@@ -821,6 +958,7 @@
             id: uid('task'),
             title: 'Wind down & prep for tomorrow',
             categoryId: 'evening',
+            originalCategoryId: 'evening',
             date: today,
             time: '21:00',
             repeatDaily: true,
@@ -834,6 +972,22 @@
     let state = loadState();
     let expandedTasks = new Set();
     let notifiedKeys = new Set();
+    let collapsedCategories = loadCollapsed();
+
+    function loadCollapsed() {
+      try {
+        const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
+        return raw ? new Set(JSON.parse(raw)) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveCollapsed() {
+      try {
+        localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(Array.from(collapsedCategories)));
+      } catch (e) {}
+    }
 
     function loadState() {
       try {
@@ -843,6 +997,9 @@
         if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) {
           return createDefaultState();
         }
+        parsed.tasks.forEach(t => {
+          if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
+        });
         return parsed;
       } catch (e) {
         return createDefaultState();
@@ -865,7 +1022,20 @@
       showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
-    /* Daily reset keeping all tasks intact and updating date to today */
+    /* Theme handling */
+    function applyTheme(theme) {
+      const valid = ['sunrise', 'nebula', 'ocean', 'emerald', 'slate'];
+      const chosen = valid.includes(theme) ? theme : 'sunrise';
+      document.documentElement.setAttribute('data-theme', chosen);
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme-choice') === chosen);
+      });
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, chosen);
+      } catch (e) {}
+    }
+
+    /* Daily reset: keeps all tasks, updates date, and reverts daily tasks back to originalCategoryId */
     function resetDailyTasks(isManual = false) {
       const today = getTodayDateString();
       if (!isManual && state.lastResetDate === today) return false;
@@ -874,6 +1044,9 @@
         if (task.repeatDaily || task.daily) {
           task.completed = false;
           task.date = today;
+          if (task.originalCategoryId && state.categories.some(c => c.id === task.originalCategoryId)) {
+            task.categoryId = task.originalCategoryId;
+          }
           if (Array.isArray(task.steps)) {
             task.steps.forEach(step => {
               step.completed = false;
@@ -913,10 +1086,12 @@
 
     function loadAppearance() {
       try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        applyTheme(savedTheme || 'sunrise');
         const savedBg = localStorage.getItem(BG_STORAGE_KEY);
         if (savedBg) applyBackground(savedBg);
         const savedOverlay = localStorage.getItem(OVERLAY_STORAGE_KEY);
-        if (savedOverlay !== null) applyOverlay(savedOverlay);
+        applyOverlay(savedOverlay !== null ? savedOverlay : 25);
       } catch (e) {}
     }
 
@@ -947,7 +1122,116 @@
       });
     }
 
-    /* Render */
+    function getCategoryName(catId) {
+      const found = state.categories.find(c => c.id === catId);
+      return found ? found.name : 'General';
+    }
+
+    function buildTaskElement(task, showOriginBadge = false) {
+      const item = document.createElement('div');
+      item.className = `task-item${task.completed ? ' completed' : ''}`;
+      const steps = Array.isArray(task.steps) ? task.steps : [];
+      const stepsDone = steps.filter(s => s.completed).length;
+      const isExpanded = expandedTasks.has(task.id);
+
+      const badgesHtml = [
+        showOriginBadge ? `<span class="badge origin">${escapeHtml(getCategoryName(task.originalCategoryId || task.categoryId))}</span>` : '',
+        task.date ? `<span class="badge">${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
+        task.time ? `<span class="badge time">${escapeHtml(task.time)}</span>` : '',
+        (task.repeatDaily || task.daily) ? `<span class="badge daily">Daily</span>` : '',
+        steps.length ? `<span class="badge">${stepsDone}/${steps.length} steps</span>` : ''
+      ].join('');
+
+      item.innerHTML = `
+        <div class="task-row">
+          <button class="task-check" aria-label="Toggle complete">${task.completed ? '✓' : ''}</button>
+          <div class="task-main">
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
+          </div>
+          <div class="task-actions">
+            <button class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
+            <button class="btn-icon btn-sm" title="Edit">✎</button>
+            <button class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
+          </div>
+        </div>
+      `;
+
+      item.querySelector('.task-check').onclick = () => {
+        if (!task.completed) {
+          if (!task.originalCategoryId) task.originalCategoryId = task.categoryId;
+          task.completed = true;
+        } else {
+          task.completed = false;
+          if (task.originalCategoryId && state.categories.some(c => c.id === task.originalCategoryId)) {
+            task.categoryId = task.originalCategoryId;
+          }
+        }
+        saveState();
+        render();
+      };
+
+      const [stepToggleBtn, editTaskBtn, delTaskBtn] = item.querySelectorAll('.task-actions button');
+      stepToggleBtn.onclick = () => {
+        if (expandedTasks.has(task.id)) expandedTasks.delete(task.id);
+        else expandedTasks.add(task.id);
+        render();
+      };
+      editTaskBtn.onclick = () => openTaskModal(task.id);
+      delTaskBtn.onclick = () => {
+        state.tasks = state.tasks.filter(t => t.id !== task.id);
+        saveState();
+        render();
+      };
+
+      if (isExpanded) {
+        const stepsWrap = document.createElement('div');
+        stepsWrap.className = 'steps-container';
+
+        steps.forEach(step => {
+          const sRow = document.createElement('div');
+          sRow.className = `step-row${step.completed ? ' completed' : ''}`;
+          sRow.innerHTML = `
+            <button class="step-check">${step.completed ? '✓' : ''}</button>
+            <span class="step-title">${escapeHtml(step.title)}</span>
+            <button class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
+          `;
+          sRow.querySelector('.step-check').onclick = () => {
+            step.completed = !step.completed;
+            saveState();
+            render();
+          };
+          sRow.querySelector('.btn-danger').onclick = () => {
+            task.steps = task.steps.filter(s => s.id !== step.id);
+            saveState();
+            render();
+          };
+          stepsWrap.appendChild(sRow);
+        });
+
+        const form = document.createElement('form');
+        form.className = 'add-step-form';
+        form.innerHTML = `
+          <input type="text" placeholder="Add sub-step..." style="padding:6px 10px;font-size:0.82rem;" required />
+          <button type="submit" class="btn-sm btn-primary">Add</button>
+        `;
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const input = form.querySelector('input');
+          const val = input.value.trim();
+          if (!val) return;
+          if (!Array.isArray(task.steps)) task.steps = [];
+          task.steps.push({ id: uid('step'), title: val, completed: false });
+          saveState();
+          render();
+        };
+        stepsWrap.appendChild(form);
+        item.appendChild(stepsWrap);
+      }
+
+      return item;
+    }
+
     function render() {
       const now = new Date();
       document.getElementById('header-date').textContent = now.toLocaleDateString(undefined, {
@@ -964,9 +1248,10 @@
       const container = document.getElementById('categories-container');
       container.innerHTML = '';
 
+      /* Active Categories */
       state.categories.forEach((cat, idx) => {
         const catTasks = state.tasks
-          .filter(t => t.categoryId === cat.id)
+          .filter(t => !t.completed && t.categoryId === cat.id)
           .sort((a, b) => {
             const ta = a.time || '99:99';
             const tb = b.time || '99:99';
@@ -974,16 +1259,17 @@
             return (a.title || '').localeCompare(b.title || '');
           });
 
+        const isCollapsed = collapsedCategories.has(cat.id);
         const card = document.createElement('section');
-        card.className = 'category-card';
+        card.className = `category-card${isCollapsed ? ' collapsed' : ''}`;
 
-        const catDone = catTasks.filter(t => t.completed).length;
         const header = document.createElement('div');
         header.className = 'category-header';
         header.innerHTML = `
-          <div class="category-title-group">
+          <div class="category-title-group" title="Click to collapse/expand">
+            <span class="collapse-chevron">${isCollapsed ? '▸' : '▾'}</span>
             <span class="category-title">${escapeHtml(cat.name)}</span>
-            <span class="category-count">${catDone}/${catTasks.length}</span>
+            <span class="category-count">${catTasks.length}</span>
           </div>
           <div class="category-controls">
             <button class="btn-icon btn-sm" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
@@ -994,7 +1280,14 @@
           </div>
         `;
 
-        const [upBtn, downBtn, editBtn, addBtn, delBtn] = header.querySelectorAll('button');
+        header.querySelector('.category-title-group').onclick = () => {
+          if (collapsedCategories.has(cat.id)) collapsedCategories.delete(cat.id);
+          else collapsedCategories.add(cat.id);
+          saveCollapsed();
+          render();
+        };
+
+        const [upBtn, downBtn, editBtn, addBtn, delBtn] = header.querySelectorAll('.category-controls button');
         upBtn.onclick = () => moveCategory(idx, -1);
         downBtn.onclick = () => moveCategory(idx, 1);
         editBtn.onclick = () => renameCategory(cat.id);
@@ -1004,113 +1297,57 @@
 
         const list = document.createElement('div');
         list.className = 'task-list';
-
         if (catTasks.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'No tasks yet. Tap + to add one.';
+          empty.textContent = 'No active tasks here.';
           list.appendChild(empty);
         } else {
-          catTasks.forEach(task => {
-            const item = document.createElement('div');
-            item.className = `task-item${task.completed ? ' completed' : ''}`;
-            const steps = Array.isArray(task.steps) ? task.steps : [];
-            const stepsDone = steps.filter(s => s.completed).length;
-            const isExpanded = expandedTasks.has(task.id);
-
-            const badgesHtml = [
-              task.date ? `<span class="badge">${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
-              task.time ? `<span class="badge time">${escapeHtml(task.time)}</span>` : '',
-              (task.repeatDaily || task.daily) ? `<span class="badge daily">Daily</span>` : '',
-              steps.length ? `<span class="badge">${stepsDone}/${steps.length} steps</span>` : ''
-            ].join('');
-
-            item.innerHTML = `
-              <div class="task-row">
-                <button class="task-check" aria-label="Toggle complete">${task.completed ? '✓' : ''}</button>
-                <div class="task-main">
-                  <div class="task-title">${escapeHtml(task.title)}</div>
-                  ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
-                </div>
-                <div class="task-actions">
-                  <button class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
-                  <button class="btn-icon btn-sm" title="Edit">✎</button>
-                  <button class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
-                </div>
-              </div>
-            `;
-
-            item.querySelector('.task-check').onclick = () => {
-              task.completed = !task.completed;
-              saveState();
-              render();
-            };
-
-            const [stepToggleBtn, editTaskBtn, delTaskBtn] = item.querySelectorAll('.task-actions button');
-            stepToggleBtn.onclick = () => {
-              if (expandedTasks.has(task.id)) expandedTasks.delete(task.id);
-              else expandedTasks.add(task.id);
-              render();
-            };
-            editTaskBtn.onclick = () => openTaskModal(task.id);
-            delTaskBtn.onclick = () => {
-              state.tasks = state.tasks.filter(t => t.id !== task.id);
-              saveState();
-              render();
-            };
-
-            if (isExpanded) {
-              const stepsWrap = document.createElement('div');
-              stepsWrap.className = 'steps-container';
-
-              steps.forEach(step => {
-                const sRow = document.createElement('div');
-                sRow.className = `step-row${step.completed ? ' completed' : ''}`;
-                sRow.innerHTML = `
-                  <button class="step-check">${step.completed ? '✓' : ''}</button>
-                  <span class="step-title">${escapeHtml(step.title)}</span>
-                  <button class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
-                `;
-                sRow.querySelector('.step-check').onclick = () => {
-                  step.completed = !step.completed;
-                  saveState();
-                  render();
-                };
-                sRow.querySelector('.btn-danger').onclick = () => {
-                  task.steps = task.steps.filter(s => s.id !== step.id);
-                  saveState();
-                  render();
-                };
-                stepsWrap.appendChild(sRow);
-              });
-
-              const form = document.createElement('form');
-              form.className = 'add-step-form';
-              form.innerHTML = `
-                <input type="text" placeholder="Add sub-step..." style="padding:6px 10px;font-size:0.82rem;" required />
-                <button type="submit" class="btn-sm btn-primary">Add</button>
-              `;
-              form.onsubmit = (e) => {
-                e.preventDefault();
-                const input = form.querySelector('input');
-                const val = input.value.trim();
-                if (!val) return;
-                if (!Array.isArray(task.steps)) task.steps = [];
-                task.steps.push({ id: uid('step'), title: val, completed: false });
-                saveState();
-                render();
-              };
-              stepsWrap.appendChild(form);
-              item.appendChild(stepsWrap);
-            }
-
-            list.appendChild(item);
-          });
+          catTasks.forEach(task => list.appendChild(buildTaskElement(task, false)));
         }
 
         card.appendChild(list);
         container.appendChild(card);
       });
+
+      /* Dedicated Completed Category */
+      const completedTasks = state.tasks
+        .filter(t => t.completed)
+        .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+
+      const isCompCollapsed = collapsedCategories.has(COMPLETED_CAT_ID);
+      const compCard = document.createElement('section');
+      compCard.className = `category-card completed-card${isCompCollapsed ? ' collapsed' : ''}`;
+
+      const compHeader = document.createElement('div');
+      compHeader.className = 'category-header';
+      compHeader.innerHTML = `
+        <div class="category-title-group" title="Click to collapse/expand">
+          <span class="collapse-chevron">${isCompCollapsed ? '▸' : '▾'}</span>
+          <span class="category-title">Completed</span>
+          <span class="category-count">${completedTasks.length}</span>
+        </div>
+      `;
+      compHeader.querySelector('.category-title-group').onclick = () => {
+        if (collapsedCategories.has(COMPLETED_CAT_ID)) collapsedCategories.delete(COMPLETED_CAT_ID);
+        else collapsedCategories.add(COMPLETED_CAT_ID);
+        saveCollapsed();
+        render();
+      };
+      compCard.appendChild(compHeader);
+
+      const compList = document.createElement('div');
+      compList.className = 'task-list';
+      if (completedTasks.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Completed tasks will appear here.';
+        compList.appendChild(empty);
+      } else {
+        completedTasks.forEach(task => compList.appendChild(buildTaskElement(task, true)));
+      }
+      compCard.appendChild(compList);
+      container.appendChild(compCard);
     }
 
     function escapeHtml(str) {
@@ -1148,7 +1385,7 @@
       if (!cat) return;
       if (!confirm(`Delete "${cat.name}" and its tasks?`)) return;
       state.categories = state.categories.filter(c => c.id !== id);
-      state.tasks = state.tasks.filter(t => t.categoryId !== id);
+      state.tasks = state.tasks.filter(t => t.categoryId !== id && t.originalCategoryId !== id);
       saveState();
       render();
     }
@@ -1183,7 +1420,7 @@
         document.getElementById('task-modal-title').textContent = 'Edit Task';
         document.getElementById('task-id').value = task.id;
         document.getElementById('task-title').value = task.title || '';
-        document.getElementById('task-category').value = task.categoryId;
+        document.getElementById('task-category').value = task.originalCategoryId || task.categoryId;
         document.getElementById('task-date').value = task.date || getTodayDateString();
         document.getElementById('task-time').value = task.time || '';
         document.getElementById('task-daily').checked = !!(task.repeatDaily || task.daily);
@@ -1215,6 +1452,7 @@
         if (task) {
           task.title = title;
           task.categoryId = categoryId;
+          task.originalCategoryId = categoryId;
           task.date = date;
           task.time = time;
           task.repeatDaily = repeatDaily;
@@ -1224,6 +1462,7 @@
           id: uid('task'),
           title,
           categoryId,
+          originalCategoryId: categoryId,
           date,
           time,
           repeatDaily,
@@ -1250,9 +1489,16 @@
       }
     };
 
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+      btn.onclick = () => {
+        applyTheme(btn.getAttribute('data-theme-choice'));
+        showToast(`Theme set to ${btn.textContent.trim()}`);
+      };
+    });
+
     document.getElementById('manual-reset-btn').onclick = () => {
       resetDailyTasks(true);
-      showToast('Daily tasks reset to today!');
+      showToast('Daily tasks reset & moved back!');
     };
 
     document.getElementById('notifications-toggle').onchange = async (e) => {
@@ -1322,6 +1568,9 @@
         showToast('Invalid backup format.');
         return false;
       }
+      parsed.tasks.forEach(t => {
+        if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
+      });
       state = parsed;
       saveState();
       resetDailyTasks(false);

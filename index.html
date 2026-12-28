@@ -1,7 +1,1410 @@
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0d111d">
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
-</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orbit Tasks</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d111d" />
+  <style>
+    :root {
+      --bg-base: #0a0e1a;
+      --surface: rgba(17, 24, 39, 0.72);
+      --surface-hover: rgba(30, 41, 59, 0.82);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(246, 184, 126, 0.45);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f6b87e;
+      --accent-2: #67e8f9;
+      --danger: #f87171;
+      --success: #4ade80;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      background-color: transparent;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Dedicated fixed background stack */
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 58% 82%, rgba(255, 224, 178, 0.55) 0%, rgba(246, 184, 126, 0.22) 14%, transparent 38%),
+        radial-gradient(ellipse 120% 55% at 62% 112%, rgba(92, 138, 168, 0.55) 0%, rgba(30, 58, 95, 0.72) 38%, transparent 72%),
+        radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.14) 1px, transparent 1.5px),
+        radial-gradient(circle at 75% 18%, rgba(255, 255, 255, 0.18) 1px, transparent 1.5px),
+        radial-gradient(circle at 42% 35%, rgba(255, 255, 255, 0.12) 1px, transparent 1.5px),
+        linear-gradient(180deg, #090d19 0%, #141c33 48%, #1e2d45 78%, #131c2e 100%);
+      background-size: cover;
+      background-position: center bottom;
+      background-repeat: no-repeat;
+    }
+
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: rgba(6, 10, 20, 0.35);
+      pointer-events: none;
+    }
+
+    .app-shell {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 16px 96px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 span.dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px var(--accent);
+      display: inline-block;
+    }
+
+    .date-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f6b87e, #e89b5d);
+      color: #111827;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f8c594, #eea76d);
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.16);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(248, 113, 113, 0.28);
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+      min-width: 34px;
+      min-height: 34px;
+      font-size: 0.9rem;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* Progress card */
+    .progress-bar-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-meta strong {
+      color: var(--accent);
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Category card */
+    .category-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .category-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .category-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .category-count {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+    }
+
+    .category-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Tasks */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-item {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 12px 16px;
+      transition: background 0.15s ease;
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .task-item:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .task-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      padding: 0;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .task-item.completed .task-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 0.96rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.73rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .badge.time {
+      color: var(--accent-2);
+      border-color: rgba(103, 232, 249, 0.28);
+      background: rgba(103, 232, 249, 0.1);
+    }
+
+    .badge.daily {
+      color: var(--accent);
+      border-color: rgba(246, 184, 126, 0.3);
+      background: rgba(246, 184, 126, 0.1);
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Sub-steps */
+    .steps-container {
+      margin: 10px 0 2px 34px;
+      padding-left: 12px;
+      border-left: 2px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+
+    .step-check {
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+
+    .step-row.completed .step-check {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    .step-row.completed .step-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .step-title {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .add-step-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      padding: 18px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    /* Inputs */
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.12rem;
+      color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
+    .settings-group-title {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-2);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #bg-preview {
+      width: 100%;
+      height: 84px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 13px 20px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 520px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+      .header {
+        padding: 12px 14px;
+      }
+      .brand h1 {
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-layer"></div>
+  <div id="bg-overlay"></div>
+
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <h1><span class="dot"></span> Orbit Tasks</h1>
+        <div class="date-label" id="header-date"></div>
+      </div>
+      <div class="header-actions">
+        <button id="add-cat-btn" class="btn-sm">+ Category</button>
+        <button id="open-settings-btn" class="btn-icon" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-meta">
+        <span>Today's Progress</span>
+        <strong id="progress-text">0 / 0 completed</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <main id="categories-container"></main>
+  </div>
+
+  <button id="fab-add-task" class="btn-primary fab">+ New Task</button>
+
+  <!-- Task Modal -->
+  <div class="modal-backdrop" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="task-modal-title">New Task</h2>
+        <button class="btn-icon" data-close="task-modal">✕</button>
+      </div>
+      <form id="task-form">
+        <input type="hidden" id="task-id" />
+        <div class="field">
+          <label for="task-title">Task Title</label>
+          <input type="text" id="task-title" placeholder="e.g. Morning workout" required />
+        </div>
+        <div class="field">
+          <label for="task-category">Category</label>
+          <select id="task-category" required></select>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="task-date">Date</label>
+            <input type="date" id="task-date" />
+          </div>
+          <div class="field">
+            <label for="task-time">Time (optional)</label>
+            <input type="time" id="task-time" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" id="task-daily" />
+            <span>Daily Repeatable (resets &amp; updates date every new day)</span>
+          </label>
+        </div>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 18px;">
+          <button type="button" data-close="task-modal">Cancel</button>
+          <button type="submit" class="btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="btn-icon" data-close="settings-modal">✕</button>
+      </div>
+
+      <div class="settings-group-title">Daily Reset</div>
+      <div class="btn-row" style="margin-bottom: 8px;">
+        <button id="manual-reset-btn" class="btn-primary">Start New Day (Reset Daily Tasks)</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom: 6px;">
+        Last reset date: <strong id="last-reset-label"></strong>
+      </p>
+
+      <hr class="section-divider" />
+
+      <div class="settings-group-title">Notifications</div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="notifications-toggle" />
+        <span>Enable scheduled task reminders</span>
+      </label>
+
+      <hr class="section-divider" />
+
+      <div class="settings-group-title">Background</div>
+      <div class="btn-row">
+        <label class="btn" style="cursor:pointer;">
+          Upload Image
+          <input type="file" id="bg-upload" accept="image/*" style="display:none;" />
+        </label>
+        <button type="button" id="bg-reset-btn">Reset Default</button>
+      </div>
+      <img id="bg-preview" alt="Background preview" />
+      <div class="field" style="margin-top: 12px;">
+        <label for="overlay-slider">Overlay Darkness: <span id="overlay-value">35%</span></label>
+        <input type="range" id="overlay-slider" min="0" max="85" value="35" style="width:100%;" />
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="settings-group-title">Backup &amp; Restore</div>
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button type="button" id="export-json-btn">Export JSON</button>
+        <label class="btn" style="cursor:pointer;">
+          Import JSON
+          <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
+        </label>
+        <button type="button" id="copy-backup-btn">Copy Backup</button>
+      </div>
+      <div class="field">
+        <label for="paste-backup-area">Paste JSON Backup to Restore</label>
+        <textarea id="paste-backup-area" placeholder="Paste your backup JSON here..."></textarea>
+        <div class="btn-row" style="margin-top: 8px;">
+          <button type="button" id="restore-paste-btn">Restore from Pasted Text</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'orbit_tasks_state_v2';
+    const BG_STORAGE_KEY = 'orbit_tasks_custom_bg_v1';
+    const OVERLAY_STORAGE_KEY = 'orbit_tasks_overlay_v1';
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3) return dateStr;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function createDefaultState() {
+      const today = getTodayDateString();
+      return {
+        lastResetDate: today,
+        notificationsEnabled: false,
+        categories: [
+          { id: 'morning', name: 'Morning' },
+          { id: 'work', name: 'Work' },
+          { id: 'evening', name: 'Evening' }
+        ],
+        tasks: [
+          {
+            id: uid('task'),
+            title: 'Drink water & plan top 3 priorities',
+            categoryId: 'morning',
+            date: today,
+            time: '07:30',
+            repeatDaily: true,
+            completed: false,
+            steps: [
+              { id: uid('step'), title: 'Glass of water', completed: false },
+              { id: uid('step'), title: 'Check calendar', completed: false }
+            ]
+          },
+          {
+            id: uid('task'),
+            title: 'Review today’s work tasks',
+            categoryId: 'work',
+            date: today,
+            time: '09:00',
+            repeatDaily: true,
+            completed: false,
+            steps: []
+          },
+          {
+            id: uid('task'),
+            title: 'Wind down & prep for tomorrow',
+            categoryId: 'evening',
+            date: today,
+            time: '21:00',
+            repeatDaily: true,
+            completed: false,
+            steps: []
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let expandedTasks = new Set();
+    let notifiedKeys = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) {
+          return createDefaultState();
+        }
+        return parsed;
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Could not save locally (storage full).');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    /* Daily reset keeping all tasks intact and updating date to today */
+    function resetDailyTasks(isManual = false) {
+      const today = getTodayDateString();
+      if (!isManual && state.lastResetDate === today) return false;
+
+      state.tasks.forEach(task => {
+        if (task.repeatDaily || task.daily) {
+          task.completed = false;
+          task.date = today;
+          if (Array.isArray(task.steps)) {
+            task.steps.forEach(step => {
+              step.completed = false;
+            });
+          }
+        }
+      });
+
+      state.lastResetDate = today;
+      notifiedKeys.clear();
+      saveState();
+      render();
+      return true;
+    }
+
+    /* Background handling */
+    function applyBackground(dataUrl) {
+      const layer = document.getElementById('bg-layer');
+      const preview = document.getElementById('bg-preview');
+      if (dataUrl) {
+        layer.style.backgroundImage = `url("${dataUrl}")`;
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+      } else {
+        layer.style.backgroundImage = '';
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+      }
+    }
+
+    function applyOverlay(val) {
+      const num = Math.max(0, Math.min(85, Number(val) || 0));
+      document.getElementById('bg-overlay').style.background = `rgba(6, 10, 20, ${num / 100})`;
+      document.getElementById('overlay-value').textContent = `${num}%`;
+      document.getElementById('overlay-slider').value = num;
+    }
+
+    function loadAppearance() {
+      try {
+        const savedBg = localStorage.getItem(BG_STORAGE_KEY);
+        if (savedBg) applyBackground(savedBg);
+        const savedOverlay = localStorage.getItem(OVERLAY_STORAGE_KEY);
+        if (savedOverlay !== null) applyOverlay(savedOverlay);
+      } catch (e) {}
+    }
+
+    function compressImage(file, maxDim = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* Render */
+    function render() {
+      const now = new Date();
+      document.getElementById('header-date').textContent = now.toLocaleDateString(undefined, {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      document.getElementById('last-reset-label').textContent = state.lastResetDate || getTodayDateString();
+      document.getElementById('notifications-toggle').checked = !!state.notificationsEnabled;
+
+      const totalTasks = state.tasks.length;
+      const doneTasks = state.tasks.filter(t => t.completed).length;
+      document.getElementById('progress-text').textContent = `${doneTasks} / ${totalTasks} completed`;
+      document.getElementById('progress-fill').style.width = totalTasks ? `${Math.round((doneTasks / totalTasks) * 100)}%` : '0%';
+
+      const container = document.getElementById('categories-container');
+      container.innerHTML = '';
+
+      state.categories.forEach((cat, idx) => {
+        const catTasks = state.tasks
+          .filter(t => t.categoryId === cat.id)
+          .sort((a, b) => {
+            const ta = a.time || '99:99';
+            const tb = b.time || '99:99';
+            if (ta !== tb) return ta.localeCompare(tb);
+            return (a.title || '').localeCompare(b.title || '');
+          });
+
+        const card = document.createElement('section');
+        card.className = 'category-card';
+
+        const catDone = catTasks.filter(t => t.completed).length;
+        const header = document.createElement('div');
+        header.className = 'category-header';
+        header.innerHTML = `
+          <div class="category-title-group">
+            <span class="category-title">${escapeHtml(cat.name)}</span>
+            <span class="category-count">${catDone}/${catTasks.length}</span>
+          </div>
+          <div class="category-controls">
+            <button class="btn-icon btn-sm" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button class="btn-icon btn-sm" title="Move down" ${idx === state.categories.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="btn-icon btn-sm" title="Rename">✎</button>
+            <button class="btn-icon btn-sm" title="Add task">+</button>
+            <button class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
+          </div>
+        `;
+
+        const [upBtn, downBtn, editBtn, addBtn, delBtn] = header.querySelectorAll('button');
+        upBtn.onclick = () => moveCategory(idx, -1);
+        downBtn.onclick = () => moveCategory(idx, 1);
+        editBtn.onclick = () => renameCategory(cat.id);
+        addBtn.onclick = () => openTaskModal(null, cat.id);
+        delBtn.onclick = () => deleteCategory(cat.id);
+        card.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'task-list';
+
+        if (catTasks.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'No tasks yet. Tap + to add one.';
+          list.appendChild(empty);
+        } else {
+          catTasks.forEach(task => {
+            const item = document.createElement('div');
+            item.className = `task-item${task.completed ? ' completed' : ''}`;
+            const steps = Array.isArray(task.steps) ? task.steps : [];
+            const stepsDone = steps.filter(s => s.completed).length;
+            const isExpanded = expandedTasks.has(task.id);
+
+            const badgesHtml = [
+              task.date ? `<span class="badge">${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
+              task.time ? `<span class="badge time">${escapeHtml(task.time)}</span>` : '',
+              (task.repeatDaily || task.daily) ? `<span class="badge daily">Daily</span>` : '',
+              steps.length ? `<span class="badge">${stepsDone}/${steps.length} steps</span>` : ''
+            ].join('');
+
+            item.innerHTML = `
+              <div class="task-row">
+                <button class="task-check" aria-label="Toggle complete">${task.completed ? '✓' : ''}</button>
+                <div class="task-main">
+                  <div class="task-title">${escapeHtml(task.title)}</div>
+                  ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
+                </div>
+                <div class="task-actions">
+                  <button class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
+                  <button class="btn-icon btn-sm" title="Edit">✎</button>
+                  <button class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
+                </div>
+              </div>
+            `;
+
+            item.querySelector('.task-check').onclick = () => {
+              task.completed = !task.completed;
+              saveState();
+              render();
+            };
+
+            const [stepToggleBtn, editTaskBtn, delTaskBtn] = item.querySelectorAll('.task-actions button');
+            stepToggleBtn.onclick = () => {
+              if (expandedTasks.has(task.id)) expandedTasks.delete(task.id);
+              else expandedTasks.add(task.id);
+              render();
+            };
+            editTaskBtn.onclick = () => openTaskModal(task.id);
+            delTaskBtn.onclick = () => {
+              state.tasks = state.tasks.filter(t => t.id !== task.id);
+              saveState();
+              render();
+            };
+
+            if (isExpanded) {
+              const stepsWrap = document.createElement('div');
+              stepsWrap.className = 'steps-container';
+
+              steps.forEach(step => {
+                const sRow = document.createElement('div');
+                sRow.className = `step-row${step.completed ? ' completed' : ''}`;
+                sRow.innerHTML = `
+                  <button class="step-check">${step.completed ? '✓' : ''}</button>
+                  <span class="step-title">${escapeHtml(step.title)}</span>
+                  <button class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
+                `;
+                sRow.querySelector('.step-check').onclick = () => {
+                  step.completed = !step.completed;
+                  saveState();
+                  render();
+                };
+                sRow.querySelector('.btn-danger').onclick = () => {
+                  task.steps = task.steps.filter(s => s.id !== step.id);
+                  saveState();
+                  render();
+                };
+                stepsWrap.appendChild(sRow);
+              });
+
+              const form = document.createElement('form');
+              form.className = 'add-step-form';
+              form.innerHTML = `
+                <input type="text" placeholder="Add sub-step..." style="padding:6px 10px;font-size:0.82rem;" required />
+                <button type="submit" class="btn-sm btn-primary">Add</button>
+              `;
+              form.onsubmit = (e) => {
+                e.preventDefault();
+                const input = form.querySelector('input');
+                const val = input.value.trim();
+                if (!val) return;
+                if (!Array.isArray(task.steps)) task.steps = [];
+                task.steps.push({ id: uid('step'), title: val, completed: false });
+                saveState();
+                render();
+              };
+              stepsWrap.appendChild(form);
+              item.appendChild(stepsWrap);
+            }
+
+            list.appendChild(item);
+          });
+        }
+
+        card.appendChild(list);
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* Category actions */
+    function moveCategory(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.categories.length) return;
+      const [moved] = state.categories.splice(index, 1);
+      state.categories.splice(target, 0, moved);
+      saveState();
+      render();
+    }
+
+    function renameCategory(id) {
+      const cat = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      const next = prompt('Rename category:', cat.name);
+      if (next && next.trim()) {
+        cat.name = next.trim();
+        saveState();
+        render();
+      }
+    }
+
+    function deleteCategory(id) {
+      const cat = state.categories.find(c => c.id === id);
+      if (!cat) return;
+      if (!confirm(`Delete "${cat.name}" and its tasks?`)) return;
+      state.categories = state.categories.filter(c => c.id !== id);
+      state.tasks = state.tasks.filter(t => t.categoryId !== id);
+      saveState();
+      render();
+    }
+
+    /* Modals */
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.onclick = () => closeModal(btn.getAttribute('data-close'));
+    });
+
+    function openTaskModal(taskId = null, defaultCatId = null) {
+      const select = document.getElementById('task-category');
+      select.innerHTML = state.categories
+        .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+        .join('');
+
+      if (!state.categories.length) {
+        showToast('Create a category first.');
+        return;
+      }
+
+      if (taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        document.getElementById('task-modal-title').textContent = 'Edit Task';
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title || '';
+        document.getElementById('task-category').value = task.categoryId;
+        document.getElementById('task-date').value = task.date || getTodayDateString();
+        document.getElementById('task-time').value = task.time || '';
+        document.getElementById('task-daily').checked = !!(task.repeatDaily || task.daily);
+      } else {
+        document.getElementById('task-modal-title').textContent = 'New Task';
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-title').value = '';
+        document.getElementById('task-category').value = defaultCatId || state.categories[0].id;
+        document.getElementById('task-date').value = getTodayDateString();
+        document.getElementById('task-time').value = '';
+        document.getElementById('task-daily').checked = false;
+      }
+      openModal('task-modal');
+      setTimeout(() => document.getElementById('task-title').focus(), 50);
+    }
+
+    document.getElementById('task-form').onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById('task-id').value;
+      const title = document.getElementById('task-title').value.trim();
+      const categoryId = document.getElementById('task-category').value;
+      const date = document.getElementById('task-date').value;
+      const time = document.getElementById('task-time').value;
+      const repeatDaily = document.getElementById('task-daily').checked;
+      if (!title) return;
+
+      if (id) {
+        const task = state.tasks.find(t => t.id === id);
+        if (task) {
+          task.title = title;
+          task.categoryId = categoryId;
+          task.date = date;
+          task.time = time;
+          task.repeatDaily = repeatDaily;
+        }
+      } else {
+        state.tasks.push({
+          id: uid('task'),
+          title,
+          categoryId,
+          date,
+          time,
+          repeatDaily,
+          completed: false,
+          steps: []
+        });
+      }
+
+      saveState();
+      closeModal('task-modal');
+      render();
+      showToast(id ? 'Task updated' : 'Task added');
+    };
+
+    /* Header & Settings bindings */
+    document.getElementById('fab-add-task').onclick = () => openTaskModal();
+    document.getElementById('open-settings-btn').onclick = () => openModal('settings-modal');
+    document.getElementById('add-cat-btn').onclick = () => {
+      const name = prompt('New category name:');
+      if (name && name.trim()) {
+        state.categories.push({ id: uid('cat'), name: name.trim() });
+        saveState();
+        render();
+      }
+    };
+
+    document.getElementById('manual-reset-btn').onclick = () => {
+      resetDailyTasks(true);
+      showToast('Daily tasks reset to today!');
+    };
+
+    document.getElementById('notifications-toggle').onchange = async (e) => {
+      if (e.target.checked) {
+        if (!('Notification' in window)) {
+          showToast('Notifications not supported in this browser.');
+          e.target.checked = false;
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          showToast('Notification permission denied.');
+          e.target.checked = false;
+          return;
+        }
+      }
+      state.notificationsEnabled = e.target.checked;
+      saveState();
+    };
+
+    document.getElementById('bg-upload').onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 1600, 0.85);
+        applyBackground(dataUrl);
+        try {
+          localStorage.setItem(BG_STORAGE_KEY, dataUrl);
+          showToast('Background updated!');
+        } catch (err) {
+          showToast('Background applied (too large to persist).');
+        }
+      } catch (err) {
+        showToast('Could not read image.');
+      }
+      e.target.value = '';
+    };
+
+    document.getElementById('bg-reset-btn').onclick = () => {
+      try { localStorage.removeItem(BG_STORAGE_KEY); } catch (e) {}
+      applyBackground(null);
+      showToast('Default background restored.');
+    };
+
+    document.getElementById('overlay-slider').oninput = (e) => {
+      const val = e.target.value;
+      applyOverlay(val);
+      try { localStorage.setItem(OVERLAY_STORAGE_KEY, val); } catch (err) {}
+    };
+
+    /* Backup / Restore */
+    document.getElementById('export-json-btn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'orbit-tasks-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    };
+
+    function restoreFromParsed(parsed) {
+      if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) {
+        showToast('Invalid backup format.');
+        return false;
+      }
+      state = parsed;
+      saveState();
+      resetDailyTasks(false);
+      render();
+      showToast('Tasks restored!');
+      return true;
+    }
+
+    document.getElementById('import-json-input').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          restoreFromParsed(JSON.parse(reader.result));
+        } catch (err) {
+          showToast('Could not parse JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    document.getElementById('copy-backup-btn').onclick = () => {
+      const json = JSON.stringify(state, null, 2);
+      document.getElementById('paste-backup-area').value = json;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(json)
+          .then(() => showToast('Backup copied to clipboard!'))
+          .catch(() => showToast('Select & copy from the box below.'));
+      } else {
+        showToast('Select & copy from the box below.');
+      }
+    };
+
+    document.getElementById('restore-paste-btn').onclick = () => {
+      const raw = document.getElementById('paste-backup-area').value.trim();
+      if (!raw) {
+        showToast('Paste a JSON backup first.');
+        return;
+      }
+      try {
+        restoreFromParsed(JSON.parse(raw));
+      } catch (err) {
+        showToast('Invalid JSON text.');
+      }
+    };
+
+    /* Reminder & midnight rollover check */
+    function checkRemindersAndRollover() {
+      if (resetDailyTasks(false)) return;
+      if (!state.notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const today = getTodayDateString();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const currentTime = `${hh}:${mm}`;
+
+      state.tasks.forEach(task => {
+        if (task.completed || !task.time) return;
+        if (task.date && task.date !== today) return;
+        const key = `${today}|${task.id}|${task.time}`;
+        if (task.time === currentTime && !notifiedKeys.has(key)) {
+          notifiedKeys.add(key);
+          new Notification('Orbit Tasks', { body: task.title });
+        }
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) resetDailyTasks(false);
+    });
+
+    /* Init */
+    loadAppearance();
+    resetDailyTasks(false);
+    render();
+    setInterval(checkRemindersAndRollover, 20000);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

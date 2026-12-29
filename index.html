@@ -254,11 +254,6 @@
       transform: scale(0.97);
     }
 
-    button:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
     .btn-primary {
       background: linear-gradient(135deg, var(--btn-grad-1), var(--btn-grad-2));
       color: var(--btn-text);
@@ -327,6 +322,17 @@
       margin-bottom: 14px;
       box-shadow: var(--shadow);
       overflow: hidden;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .category-card.dragging {
+      opacity: 0.45;
+      border-color: var(--accent);
+    }
+
+    .category-card.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
     }
 
     .category-card.completed-card {
@@ -350,6 +356,21 @@
 
     .category-card.collapsed .task-list {
       display: none;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      padding: 4px 6px;
+      user-select: none;
+      touch-action: none;
+      line-height: 1;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--accent);
     }
 
     .category-title-group {
@@ -741,7 +762,6 @@
       flex-shrink: 0;
     }
 
-    /* Calendar styles */
     .cal-nav {
       display: flex;
       align-items: center;
@@ -831,7 +851,6 @@
       font-size: 0.88rem;
     }
 
-    /* Background gallery & filter tabs */
     .bg-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -1047,9 +1066,12 @@
             <button type="button" class="weekday-pill" data-day="0">Sun</button>
           </div>
         </div>
-        <div class="btn-row" style="justify-content: flex-end; margin-top: 18px;">
-          <button type="button" data-close="task-modal">Cancel</button>
-          <button type="submit" class="btn-primary">Save Task</button>
+        <div class="btn-row" style="justify-content: space-between; margin-top: 18px;">
+          <button type="button" id="delete-task-btn" class="btn-danger" style="display:none;">Delete Task</button>
+          <div class="btn-row" style="margin-left:auto;">
+            <button type="button" data-close="task-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Save Task</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1281,47 +1303,26 @@
       }
     ];
 
-    function getTodayDateString() {
-      const now = new Date();
-      return formatDateYMD(now);
-    }
-
+    function getTodayDateString() { return formatDateYMD(new Date()); }
     function formatDateYMD(dt) {
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
-
     function parseDateYMD(str) {
       if (!str) return null;
       const parts = str.split('-').map(Number);
-      if (parts.length !== 3) return null;
-      return new Date(parts[0], parts[1] - 1, parts[2]);
+      return parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : null;
     }
-
-    function addDaysYMD(dateStr, days) {
-      const dt = parseDateYMD(dateStr) || new Date();
-      dt.setDate(dt.getDate() + days);
-      return formatDateYMD(dt);
-    }
-
     function formatDisplayDate(dateStr) {
       const dt = parseDateYMD(dateStr);
-      if (!dt) return dateStr || '';
-      return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+      return dt ? dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : (dateStr || '');
     }
-
     function uid(prefix = 'id') {
       return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     }
-
     function getRepeatMode(task) {
       if (task.repeat) return task.repeat;
-      if (task.repeatDaily || task.daily) return 'daily';
-      return 'none';
+      return (task.repeatDaily || task.daily) ? 'daily' : 'none';
     }
-
     function getRepeatLabel(task) {
       const mode = getRepeatMode(task);
       if (mode === 'daily') return 'Daily';
@@ -1333,26 +1334,22 @@
       }
       return '';
     }
-
     function isTaskDueOnDate(task, targetDateStr) {
       const mode = getRepeatMode(task);
       if (task.date === targetDateStr) return true;
       if (mode === 'none') return false;
-
       const targetDt = parseDateYMD(targetDateStr);
       if (!targetDt) return false;
-      const dayOfWeek = targetDt.getDay();
-
+      const dow = targetDt.getDay();
       if (task.date && targetDateStr < task.date) return false;
       if (mode === 'daily') return true;
-      if (mode === 'weekdays') return dayOfWeek >= 1 && dayOfWeek <= 5;
+      if (mode === 'weekdays') return dow >= 1 && dow <= 5;
       if (mode === 'weekly') {
         const baseDt = parseDateYMD(task.date);
-        return baseDt ? baseDt.getDay() === dayOfWeek : false;
+        return baseDt ? baseDt.getDay() === dow : false;
       }
       if (mode === 'custom') {
-        const days = Array.isArray(task.repeatDays) ? task.repeatDays : [];
-        return days.includes(dayOfWeek);
+        return (Array.isArray(task.repeatDays) ? task.repeatDays : []).includes(dow);
       }
       return false;
     }
@@ -1369,52 +1366,17 @@
         ],
         tasks: [
           {
-            id: uid('task'),
-            title: 'Drink water & plan top 3 priorities',
-            categoryId: 'morning',
-            originalCategoryId: 'morning',
-            date: today,
-            time: '07:30',
-            repeat: 'daily',
-            repeatDays: [],
-            repeatDaily: true,
-            streak: 0,
-            lastCompletedDate: null,
-            completed: false,
-            steps: [
-              { id: uid('step'), title: 'Glass of water', completed: false },
-              { id: uid('step'), title: 'Check calendar', completed: false }
-            ]
+            id: uid('task'), title: 'Drink water & plan top 3 priorities', categoryId: 'morning', originalCategoryId: 'morning',
+            date: today, time: '07:30', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false,
+            steps: [{ id: uid('step'), title: 'Glass of water', completed: false }, { id: uid('step'), title: 'Check calendar', completed: false }]
           },
           {
-            id: uid('task'),
-            title: 'Review today’s work tasks',
-            categoryId: 'work',
-            originalCategoryId: 'work',
-            date: today,
-            time: '09:00',
-            repeat: 'weekdays',
-            repeatDays: [1, 2, 3, 4, 5],
-            repeatDaily: true,
-            streak: 0,
-            lastCompletedDate: null,
-            completed: false,
-            steps: []
+            id: uid('task'), title: 'Review today’s work tasks', categoryId: 'work', originalCategoryId: 'work',
+            date: today, time: '09:00', repeat: 'weekdays', repeatDays: [1,2,3,4,5], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false, steps: []
           },
           {
-            id: uid('task'),
-            title: 'Wind down & prep for tomorrow',
-            categoryId: 'evening',
-            originalCategoryId: 'evening',
-            date: today,
-            time: '21:00',
-            repeat: 'daily',
-            repeatDays: [],
-            repeatDaily: true,
-            streak: 0,
-            lastCompletedDate: null,
-            completed: false,
-            steps: []
+            id: uid('task'), title: 'Wind down & prep for tomorrow', categoryId: 'evening', originalCategoryId: 'evening',
+            date: today, time: '21:00', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false, steps: []
           }
         ]
       };
@@ -1429,22 +1391,18 @@
     let selectedIcon = '📌';
     let calViewDate = new Date();
     let calSelectedDate = getTodayDateString();
+    let draggedCatIndex = null;
+    let confirmDeleteTask = false;
 
     function loadCollapsed() {
       try {
         const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
         return raw ? new Set(JSON.parse(raw)) : new Set();
-      } catch (e) {
-        return new Set();
-      }
+      } catch (e) { return new Set(); }
     }
-
     function saveCollapsed() {
-      try {
-        localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(Array.from(collapsedCategories)));
-      } catch (e) {}
+      try { localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(Array.from(collapsedCategories))); } catch (e) {}
     }
-
     function normalizeTask(t) {
       if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
       if (!t.repeat) t.repeat = (t.repeatDaily || t.daily) ? 'daily' : 'none';
@@ -1452,33 +1410,21 @@
       if (typeof t.streak !== 'number') t.streak = 0;
       if (!t.lastCompletedDate) t.lastCompletedDate = null;
     }
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) {
-          return createDefaultState();
-        }
+        if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) return createDefaultState();
         parsed.tasks.forEach(normalizeTask);
-        parsed.categories.forEach(c => {
-          if (!c.icon) c.icon = '📌';
-        });
+        parsed.categories.forEach(c => { if (!c.icon) c.icon = '📌'; });
         return parsed;
-      } catch (e) {
-        return createDefaultState();
-      }
+      } catch (e) { return createDefaultState(); }
     }
-
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Could not save locally (storage full).');
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Could not save locally (storage full).'); }
     }
-
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1487,17 +1433,10 @@
       clearTimeout(showToast._timer);
       showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
     }
-
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    /* Themes */
     function renderThemes() {
       const grid = document.getElementById('theme-grid');
       const current = document.documentElement.getAttribute('data-theme') || 'sunrise';
@@ -1507,37 +1446,28 @@
         btn.type = 'button';
         btn.className = `theme-btn${t.id === current ? ' active' : ''}`;
         btn.innerHTML = `<span class="theme-swatch" style="background:linear-gradient(135deg,${t.c1},${t.c2});"></span>${t.label}`;
-        btn.addEventListener('click', () => {
-          applyTheme(t.id);
-          showToast(`Theme: ${t.label}`);
-        });
+        btn.addEventListener('click', () => { applyTheme(t.id); showToast(`Theme: ${t.label}`); });
         grid.appendChild(btn);
       });
     }
-
     function applyTheme(themeId) {
       const valid = THEMES.some(t => t.id === themeId) ? themeId : 'sunrise';
       document.documentElement.setAttribute('data-theme', valid);
       try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (e) {}
       renderThemes();
     }
-
-    /* Card opacity & overlay */
     function applyCardOpacity(val) {
       const num = Math.max(25, Math.min(100, Number(val) || 78));
       document.documentElement.style.setProperty('--card-alpha', (num / 100).toFixed(2));
       document.getElementById('card-opacity-value').textContent = `${num}%`;
       document.getElementById('card-opacity-slider').value = num;
     }
-
     function applyOverlay(val) {
       const num = Math.max(0, Math.min(85, Number(val) || 0));
       document.getElementById('bg-overlay').style.background = `rgba(0, 0, 0, ${num / 100})`;
       document.getElementById('overlay-value').textContent = `${num}%`;
       document.getElementById('overlay-slider').value = num;
     }
-
-    /* Background gallery & upload */
     function applyBgPreset(presetId) {
       const preset = BG_PRESETS.find(p => p.id === presetId) || BG_PRESETS[0];
       selectedBgId = preset.id;
@@ -1552,7 +1482,6 @@
       } catch (e) {}
       renderBgGallery();
     }
-
     function applyCustomBg(dataUrl) {
       selectedBgId = 'custom';
       document.getElementById('bg-layer').style.backgroundImage = `url("${dataUrl}")`;
@@ -1566,7 +1495,6 @@
       } catch (e) {}
       renderBgGallery();
     }
-
     function renderBgGallery() {
       const gallery = document.getElementById('bg-gallery');
       gallery.innerHTML = '';
@@ -1577,14 +1505,10 @@
         card.className = `bg-preset-card${selectedBgId === p.id ? ' active' : ''}`;
         card.style.backgroundImage = p.url;
         card.innerHTML = `<span class="bg-preset-label">${escapeHtml(p.label)}</span>`;
-        card.addEventListener('click', () => {
-          applyBgPreset(p.id);
-          showToast(`Background: ${p.label}`);
-        });
+        card.addEventListener('click', () => { applyBgPreset(p.id); showToast(`Background: ${p.label}`); });
         gallery.appendChild(card);
       });
     }
-
     function loadAppearance() {
       try {
         applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'sunrise');
@@ -1594,16 +1518,10 @@
         applyCardOpacity(savedCardOpacity !== null ? savedCardOpacity : 78);
         const savedBgId = localStorage.getItem(BG_STORAGE_KEY);
         const savedCustom = localStorage.getItem(BG_CUSTOM_KEY);
-        if (savedBgId === 'custom' && savedCustom) {
-          applyCustomBg(savedCustom);
-        } else {
-          applyBgPreset(savedBgId || 'svg-planet-horizon');
-        }
-      } catch (e) {
-        applyBgPreset('svg-planet-horizon');
-      }
+        if (savedBgId === 'custom' && savedCustom) applyCustomBg(savedCustom);
+        else applyBgPreset(savedBgId || 'svg-planet-horizon');
+      } catch (e) { applyBgPreset('svg-planet-horizon'); }
     }
-
     function compressImage(file, maxDim = 2400, quality = 0.92) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1621,8 +1539,7 @@
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.src = reader.result;
@@ -1631,11 +1548,9 @@
       });
     }
 
-    /* Daily Reset with Flexible Repeat Options */
     function resetDailyTasks(isManual = false) {
       const today = getTodayDateString();
       if (!isManual && state.lastResetDate === today) return false;
-
       state.tasks.forEach(task => {
         const mode = getRepeatMode(task);
         if (mode !== 'none' && isTaskDueOnDate(task, today)) {
@@ -1644,14 +1559,9 @@
           if (task.originalCategoryId && state.categories.some(c => c.id === task.originalCategoryId)) {
             task.categoryId = task.originalCategoryId;
           }
-          if (Array.isArray(task.steps)) {
-            task.steps.forEach(step => {
-              step.completed = false;
-            });
-          }
+          if (Array.isArray(task.steps)) task.steps.forEach(step => { step.completed = false; });
         }
       });
-
       state.lastResetDate = today;
       notifiedKeys.clear();
       saveState();
@@ -1689,10 +1599,8 @@
             ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
           </div>
           <div class="task-actions">
-            ${!task.completed ? `<button type="button" class="btn-icon btn-sm" title="Snooze to tomorrow">→</button>` : ''}
             <button type="button" class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
             <button type="button" class="btn-icon btn-sm" title="Edit">✎</button>
-            <button type="button" class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
           </div>
         </div>
       `;
@@ -1721,33 +1629,17 @@
         render();
       });
 
-      const actionButtons = item.querySelectorAll('.task-actions button');
-      let idx = 0;
-      if (!task.completed) {
-        actionButtons[idx++].addEventListener('click', () => {
-          const base = task.date || getTodayDateString();
-          task.date = addDaysYMD(base, 1);
-          saveState();
-          render();
-          showToast(`Snoozed to ${formatDisplayDate(task.date)}`);
-        });
-      }
-      actionButtons[idx++].addEventListener('click', () => {
+      const [stepToggleBtn, editTaskBtn] = item.querySelectorAll('.task-actions button');
+      stepToggleBtn.addEventListener('click', () => {
         if (expandedTasks.has(task.id)) expandedTasks.delete(task.id);
         else expandedTasks.add(task.id);
         render();
       });
-      actionButtons[idx++].addEventListener('click', () => openTaskModal(task.id));
-      actionButtons[idx].addEventListener('click', () => {
-        state.tasks = state.tasks.filter(t => t.id !== task.id);
-        saveState();
-        render();
-      });
+      editTaskBtn.addEventListener('click', () => openTaskModal(task.id));
 
       if (isExpanded) {
         const stepsWrap = document.createElement('div');
         stepsWrap.className = 'steps-container';
-
         steps.forEach(step => {
           const sRow = document.createElement('div');
           sRow.className = `step-row${step.completed ? ' completed' : ''}`;
@@ -1757,18 +1649,13 @@
             <button type="button" class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
           `;
           sRow.querySelector('.step-check').addEventListener('click', () => {
-            step.completed = !step.completed;
-            saveState();
-            render();
+            step.completed = !step.completed; saveState(); render();
           });
           sRow.querySelector('.btn-danger').addEventListener('click', () => {
-            task.steps = task.steps.filter(s => s.id !== step.id);
-            saveState();
-            render();
+            task.steps = task.steps.filter(s => s.id !== step.id); saveState(); render();
           });
           stepsWrap.appendChild(sRow);
         });
-
         const form = document.createElement('form');
         form.className = 'add-step-form';
         form.innerHTML = `
@@ -1777,8 +1664,7 @@
         `;
         form.addEventListener('submit', e => {
           e.preventDefault();
-          const input = form.querySelector('input');
-          const val = input.value.trim();
+          const val = form.querySelector('input').value.trim();
           if (!val) return;
           if (!Array.isArray(task.steps)) task.steps = [];
           task.steps.push({ id: uid('step'), title: val, completed: false });
@@ -1788,8 +1674,15 @@
         stepsWrap.appendChild(form);
         item.appendChild(stepsWrap);
       }
-
       return item;
+    }
+
+    function reorderCategories(fromIdx, toIdx) {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      const [moved] = state.categories.splice(fromIdx, 1);
+      state.categories.splice(toIdx, 0, moved);
+      saveState();
+      render();
     }
 
     function render() {
@@ -1811,20 +1704,38 @@
       state.categories.forEach((cat, idx) => {
         const catTasks = state.tasks
           .filter(t => !t.completed && t.categoryId === cat.id)
-          .sort((a, b) => {
-            const ta = a.time || '99:99';
-            const tb = b.time || '99:99';
-            if (ta !== tb) return ta.localeCompare(tb);
-            return (a.title || '').localeCompare(b.title || '');
-          });
+          .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.title || '').localeCompare(b.title || ''));
 
         const isCollapsed = collapsedCategories.has(cat.id);
         const card = document.createElement('section');
         card.className = `category-card${isCollapsed ? ' collapsed' : ''}`;
+        card.dataset.catIndex = idx;
+        card.draggable = true;
+
+        card.addEventListener('dragstart', e => {
+          draggedCatIndex = idx;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          draggedCatIndex = null;
+          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+        });
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (draggedCatIndex !== null && draggedCatIndex !== idx) card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          reorderCategories(draggedCatIndex, idx);
+        });
 
         const header = document.createElement('div');
         header.className = 'category-header';
         header.innerHTML = `
+          <span class="drag-handle" title="Drag to reorder">⠿</span>
           <div class="category-title-group" title="Click to collapse/expand">
             <span class="collapse-chevron">${isCollapsed ? '▸' : '▾'}</span>
             <span class="category-icon">${escapeHtml(cat.icon || '📌')}</span>
@@ -1832,12 +1743,28 @@
             <span class="category-count">${catTasks.length}</span>
           </div>
           <div class="category-controls">
-            <button type="button" class="btn-icon btn-sm" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
-            <button type="button" class="btn-icon btn-sm" title="Move down" ${idx === state.categories.length - 1 ? 'disabled' : ''}>↓</button>
             <button type="button" class="btn-icon btn-sm" title="Edit category">✎</button>
             <button type="button" class="btn-icon btn-sm" title="Add task">+</button>
           </div>
         `;
+
+        const handle = header.querySelector('.drag-handle');
+        handle.addEventListener('touchstart', () => { draggedCatIndex = idx; card.classList.add('dragging'); }, { passive: true });
+        handle.addEventListener('touchmove', e => {
+          if (draggedCatIndex === null) return;
+          const touch = e.touches[0];
+          const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.category-card[data-cat-index]');
+          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('drag-over'));
+          if (target && Number(target.dataset.catIndex) !== draggedCatIndex) target.classList.add('drag-over');
+        }, { passive: true });
+        handle.addEventListener('touchend', e => {
+          const touch = e.changedTouches[0];
+          const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.category-card[data-cat-index]');
+          const toIdx = target ? Number(target.dataset.catIndex) : null;
+          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+          reorderCategories(draggedCatIndex, toIdx);
+          draggedCatIndex = null;
+        });
 
         header.querySelector('.category-title-group').addEventListener('click', () => {
           if (collapsedCategories.has(cat.id)) collapsedCategories.delete(cat.id);
@@ -1846,9 +1773,7 @@
           render();
         });
 
-        const [upBtn, downBtn, editBtn, addBtn] = header.querySelectorAll('.category-controls button');
-        upBtn.addEventListener('click', () => moveCategory(idx, -1));
-        downBtn.addEventListener('click', () => moveCategory(idx, 1));
+        const [editBtn, addBtn] = header.querySelectorAll('.category-controls button');
         editBtn.addEventListener('click', () => openCategoryModal(cat.id));
         addBtn.addEventListener('click', () => openTaskModal(null, cat.id));
         card.appendChild(header);
@@ -1863,20 +1788,14 @@
         } else {
           catTasks.forEach(task => list.appendChild(buildTaskElement(task, false)));
         }
-
         card.appendChild(list);
         container.appendChild(card);
       });
 
-      /* Dedicated Completed section */
-      const completedTasks = state.tasks
-        .filter(t => t.completed)
-        .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-
+      const completedTasks = state.tasks.filter(t => t.completed).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
       const isCompCollapsed = collapsedCategories.has(COMPLETED_CAT_ID);
       const compCard = document.createElement('section');
       compCard.className = `category-card completed-card${isCompCollapsed ? ' collapsed' : ''}`;
-
       const compHeader = document.createElement('div');
       compHeader.className = 'category-header';
       compHeader.innerHTML = `
@@ -1894,7 +1813,6 @@
         render();
       });
       compCard.appendChild(compHeader);
-
       const compList = document.createElement('div');
       compList.className = 'task-list';
       if (completedTasks.length === 0) {
@@ -1909,27 +1827,20 @@
       container.appendChild(compCard);
     }
 
-    /* Calendar View */
     function renderCalendar() {
       const year = calViewDate.getFullYear();
       const month = calViewDate.getMonth();
       const todayStr = getTodayDateString();
-      document.getElementById('cal-month-label').textContent = calViewDate.toLocaleDateString(undefined, {
-        month: 'long', year: 'numeric'
-      });
-
+      document.getElementById('cal-month-label').textContent = calViewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
       const grid = document.getElementById('cal-grid');
       grid.innerHTML = '';
-
       const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-
       for (let i = 0; i < firstDay; i++) {
         const empty = document.createElement('div');
         empty.className = 'cal-day empty';
         grid.appendChild(empty);
       }
-
       for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = formatDateYMD(new Date(year, month, day));
         const hasTasks = state.tasks.some(t => isTaskDueOnDate(t, dateStr));
@@ -1937,20 +1848,13 @@
         cell.type = 'button';
         cell.className = `cal-day${dateStr === todayStr ? ' today' : ''}${dateStr === calSelectedDate ? ' selected' : ''}`;
         cell.innerHTML = `<span>${day}</span>${hasTasks ? '<span class="cal-dot"></span>' : ''}`;
-        cell.addEventListener('click', () => {
-          calSelectedDate = dateStr;
-          renderCalendar();
-        });
+        cell.addEventListener('click', () => { calSelectedDate = dateStr; renderCalendar(); });
         grid.appendChild(cell);
       }
-
       document.getElementById('cal-selected-label').textContent = formatDisplayDate(calSelectedDate);
       const list = document.getElementById('cal-task-list');
       list.innerHTML = '';
-      const dayTasks = state.tasks
-        .filter(t => isTaskDueOnDate(t, calSelectedDate))
-        .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-
+      const dayTasks = state.tasks.filter(t => isTaskDueOnDate(t, calSelectedDate)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
       if (dayTasks.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
@@ -1965,38 +1869,18 @@
           row.innerHTML = `
             <div style="min-width:0;flex:1;">
               <div style="font-weight:600;word-break:break-word;">${escapeHtml(t.title)}</div>
-              <div style="font-size:0.75rem;color:var(--text-muted);">
-                ${escapeHtml(getCategoryName(t.originalCategoryId || t.categoryId))}${t.time ? ' • ' + escapeHtml(t.time) : ''}${repeatLbl ? ' • ' + escapeHtml(repeatLbl) : ''}
-              </div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(getCategoryName(t.originalCategoryId || t.categoryId))}${t.time ? ' • ' + escapeHtml(t.time) : ''}${repeatLbl ? ' • ' + escapeHtml(repeatLbl) : ''}</div>
             </div>
             <button type="button" class="btn-icon btn-sm" title="Edit task">✎</button>
           `;
-          row.querySelector('button').addEventListener('click', () => {
-            closeModal('calendar-modal');
-            openTaskModal(t.id);
-          });
+          row.querySelector('button').addEventListener('click', () => { closeModal('calendar-modal'); openTaskModal(t.id); });
           list.appendChild(row);
         });
       }
     }
 
-    function moveCategory(index, delta) {
-      const target = index + delta;
-      if (target < 0 || target >= state.categories.length) return;
-      const [moved] = state.categories.splice(index, 1);
-      state.categories.splice(target, 0, moved);
-      saveState();
-      render();
-    }
-
-    /* Modals */
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
     function renderIconGrid() {
       const grid = document.getElementById('icon-grid');
@@ -2006,10 +1890,7 @@
         btn.type = 'button';
         btn.className = `icon-choice${selectedIcon === emoji ? ' active' : ''}`;
         btn.textContent = emoji;
-        btn.addEventListener('click', () => {
-          selectedIcon = emoji;
-          renderIconGrid();
-        });
+        btn.addEventListener('click', () => { selectedIcon = emoji; renderIconGrid(); });
         grid.appendChild(btn);
       });
     }
@@ -2040,21 +1921,18 @@
       const picker = document.getElementById('weekday-picker');
       picker.style.display = mode === 'custom' ? 'flex' : 'none';
       picker.querySelectorAll('.weekday-pill').forEach(btn => {
-        const d = Number(btn.getAttribute('data-day'));
-        btn.classList.toggle('active', days.includes(d));
+        btn.classList.toggle('active', days.includes(Number(btn.getAttribute('data-day'))));
       });
     }
 
     function openTaskModal(taskId = null, defaultCatId = null, defaultDate = null) {
       const select = document.getElementById('task-category');
-      select.innerHTML = state.categories
-        .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`)
-        .join('');
+      select.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`).join('');
+      if (!state.categories.length) { showToast('Create a category first.'); return; }
 
-      if (!state.categories.length) {
-        showToast('Create a category first.');
-        return;
-      }
+      const delBtn = document.getElementById('delete-task-btn');
+      confirmDeleteTask = false;
+      delBtn.textContent = 'Delete Task';
 
       if (taskId) {
         const task = state.tasks.find(t => t.id === taskId);
@@ -2068,6 +1946,7 @@
         document.getElementById('task-time').value = task.time || '';
         document.getElementById('task-repeat').value = mode;
         syncWeekdayPicker(mode, Array.isArray(task.repeatDays) ? task.repeatDays : []);
+        delBtn.style.display = 'inline-flex';
       } else {
         document.getElementById('task-modal-title').textContent = 'New Task';
         document.getElementById('task-id').value = '';
@@ -2077,20 +1956,16 @@
         document.getElementById('task-time').value = '';
         document.getElementById('task-repeat').value = 'none';
         syncWeekdayPicker('none', []);
+        delBtn.style.display = 'none';
       }
       openModal('task-modal');
       setTimeout(() => document.getElementById('task-title').focus(), 40);
     }
 
     function restoreFromParsed(parsed) {
-      if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) {
-        showToast('Invalid backup format.');
-        return false;
-      }
+      if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) { showToast('Invalid backup format.'); return false; }
       parsed.tasks.forEach(normalizeTask);
-      parsed.categories.forEach(c => {
-        if (!c.icon) c.icon = '📌';
-      });
+      parsed.categories.forEach(c => { if (!c.icon) c.icon = '📌'; });
       state = parsed;
       saveState();
       resetDailyTasks(false);
@@ -2102,16 +1977,11 @@
     function checkRemindersAndRollover() {
       if (resetDailyTasks(false)) return;
       if (!state.notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
-
       const today = getTodayDateString();
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentTime = `${hh}:${mm}`;
-
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       state.tasks.forEach(task => {
-        if (task.completed || !task.time) return;
-        if (task.date && task.date !== today) return;
+        if (task.completed || !task.time || (task.date && task.date !== today)) return;
         const key = `${today}|${task.id}|${task.time}`;
         if (task.time === currentTime && !notifiedKeys.has(key)) {
           notifiedKeys.add(key);
@@ -2121,42 +1991,30 @@
     }
 
     function bindEvents() {
-      document.querySelectorAll('[data-close]').forEach(btn => {
-        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
-      });
-
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close'))));
       document.getElementById('fab-add-task').addEventListener('click', () => openTaskModal());
-      document.getElementById('open-settings-btn').addEventListener('click', () => {
-        renderThemes();
-        renderBgGallery();
-        openModal('settings-modal');
-      });
-      document.getElementById('open-calendar-btn').addEventListener('click', () => {
-        calSelectedDate = getTodayDateString();
-        calViewDate = new Date();
-        renderCalendar();
-        openModal('calendar-modal');
-      });
-      document.getElementById('cal-prev-btn').addEventListener('click', () => {
-        calViewDate.setMonth(calViewDate.getMonth() - 1);
-        renderCalendar();
-      });
-      document.getElementById('cal-next-btn').addEventListener('click', () => {
-        calViewDate.setMonth(calViewDate.getMonth() + 1);
-        renderCalendar();
-      });
-      document.getElementById('cal-add-task-btn').addEventListener('click', () => {
-        closeModal('calendar-modal');
-        openTaskModal(null, null, calSelectedDate);
-      });
-
+      document.getElementById('open-settings-btn').addEventListener('click', () => { renderThemes(); renderBgGallery(); openModal('settings-modal'); });
+      document.getElementById('open-calendar-btn').addEventListener('click', () => { calSelectedDate = getTodayDateString(); calViewDate = new Date(); renderCalendar(); openModal('calendar-modal'); });
+      document.getElementById('cal-prev-btn').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); });
+      document.getElementById('cal-next-btn').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar(); });
+      document.getElementById('cal-add-task-btn').addEventListener('click', () => { closeModal('calendar-modal'); openTaskModal(null, null, calSelectedDate); });
       document.getElementById('add-cat-btn').addEventListener('click', () => openCategoryModal(null));
+      document.getElementById('task-repeat').addEventListener('change', e => syncWeekdayPicker(e.target.value, []));
+      document.querySelectorAll('#weekday-picker .weekday-pill').forEach(btn => btn.addEventListener('click', () => btn.classList.toggle('active')));
 
-      document.getElementById('task-repeat').addEventListener('change', e => {
-        syncWeekdayPicker(e.target.value, []);
-      });
-      document.querySelectorAll('#weekday-picker .weekday-pill').forEach(btn => {
-        btn.addEventListener('click', () => btn.classList.toggle('active'));
+      document.getElementById('delete-task-btn').addEventListener('click', () => {
+        const id = document.getElementById('task-id').value;
+        if (!id) return;
+        if (!confirmDeleteTask) {
+          confirmDeleteTask = true;
+          document.getElementById('delete-task-btn').textContent = 'Confirm Delete';
+          return;
+        }
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState();
+        closeModal('task-modal');
+        render();
+        showToast('Task deleted');
       });
 
       document.getElementById('task-form').addEventListener('submit', e => {
@@ -2169,40 +2027,18 @@
         const repeat = document.getElementById('task-repeat').value;
         const repeatDays = repeat === 'custom'
           ? Array.from(document.querySelectorAll('#weekday-picker .weekday-pill.active')).map(b => Number(b.getAttribute('data-day')))
-          : (repeat === 'weekdays' ? [1, 2, 3, 4, 5] : []);
+          : (repeat === 'weekdays' ? [1,2,3,4,5] : []);
         const repeatDaily = repeat !== 'none';
         if (!title) return;
-
         if (id) {
           const task = state.tasks.find(t => t.id === id);
           if (task) {
-            task.title = title;
-            task.categoryId = categoryId;
-            task.originalCategoryId = categoryId;
-            task.date = date;
-            task.time = time;
-            task.repeat = repeat;
-            task.repeatDays = repeatDays;
-            task.repeatDaily = repeatDaily;
+            task.title = title; task.categoryId = categoryId; task.originalCategoryId = categoryId;
+            task.date = date; task.time = time; task.repeat = repeat; task.repeatDays = repeatDays; task.repeatDaily = repeatDaily;
           }
         } else {
-          state.tasks.push({
-            id: uid('task'),
-            title,
-            categoryId,
-            originalCategoryId: categoryId,
-            date,
-            time,
-            repeat,
-            repeatDays,
-            repeatDaily,
-            streak: 0,
-            lastCompletedDate: null,
-            completed: false,
-            steps: []
-          });
+          state.tasks.push({ id: uid('task'), title, categoryId, originalCategoryId: categoryId, date, time, repeat, repeatDays, repeatDaily, streak: 0, lastCompletedDate: null, completed: false, steps: [] });
         }
-
         saveState();
         closeModal('task-modal');
         render();
@@ -2214,17 +2050,12 @@
         const id = document.getElementById('edit-cat-id').value;
         const name = document.getElementById('edit-cat-name').value.trim();
         if (!name) return;
-
         if (id) {
           const cat = state.categories.find(c => c.id === id);
-          if (cat) {
-            cat.name = name;
-            cat.icon = selectedIcon;
-          }
+          if (cat) { cat.name = name; cat.icon = selectedIcon; }
         } else {
           state.categories.push({ id: uid('cat'), name, icon: selectedIcon });
         }
-
         saveState();
         closeModal('category-modal');
         render();
@@ -2235,7 +2066,6 @@
         const id = document.getElementById('edit-cat-id').value;
         const cat = state.categories.find(c => c.id === id);
         if (!cat) return;
-        if (!confirm(`Delete "${cat.name}" and its tasks?`)) return;
         state.categories = state.categories.filter(c => c.id !== id);
         state.tasks = state.tasks.filter(t => t.categoryId !== id && t.originalCategoryId !== id);
         saveState();
@@ -2244,64 +2074,28 @@
         showToast('Category deleted');
       });
 
-      document.querySelectorAll('[data-bg-tab]').forEach(tab => {
-        tab.addEventListener('click', () => {
-          currentBgTab = tab.getAttribute('data-bg-tab');
-          document.querySelectorAll('[data-bg-tab]').forEach(t => {
-            t.classList.toggle('active', t === tab);
-          });
-          renderBgGallery();
-        });
-      });
+      document.querySelectorAll('[data-bg-tab]').forEach(tab => tab.addEventListener('click', () => {
+        currentBgTab = tab.getAttribute('data-bg-tab');
+        document.querySelectorAll('[data-bg-tab]').forEach(t => t.classList.toggle('active', t === tab));
+        renderBgGallery();
+      }));
 
       document.getElementById('bg-upload').addEventListener('change', async e => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        try {
-          const dataUrl = await compressImage(file, 2400, 0.92);
-          applyCustomBg(dataUrl);
-          showToast('Background uploaded!');
-        } catch (err) {
-          showToast('Could not read image.');
-        }
+        try { applyCustomBg(await compressImage(file, 2400, 0.92)); showToast('Background uploaded!'); }
+        catch (err) { showToast('Could not read image.'); }
         e.target.value = '';
       });
 
-      document.getElementById('bg-reset-btn').addEventListener('click', () => {
-        applyBgPreset('svg-planet-horizon');
-        showToast('Default background restored.');
-      });
-
-      document.getElementById('overlay-slider').addEventListener('input', e => {
-        const val = e.target.value;
-        applyOverlay(val);
-        try { localStorage.setItem(OVERLAY_STORAGE_KEY, val); } catch (err) {}
-      });
-
-      document.getElementById('card-opacity-slider').addEventListener('input', e => {
-        const val = e.target.value;
-        applyCardOpacity(val);
-        try { localStorage.setItem(CARD_OPACITY_KEY, val); } catch (err) {}
-      });
-
-      document.getElementById('manual-reset-btn').addEventListener('click', () => {
-        resetDailyTasks(true);
-        showToast('Repeating tasks reset for today!');
-      });
-
+      document.getElementById('bg-reset-btn').addEventListener('click', () => { applyBgPreset('svg-planet-horizon'); showToast('Default background restored.'); });
+      document.getElementById('overlay-slider').addEventListener('input', e => { applyOverlay(e.target.value); try { localStorage.setItem(OVERLAY_STORAGE_KEY, e.target.value); } catch (err) {} });
+      document.getElementById('card-opacity-slider').addEventListener('input', e => { applyCardOpacity(e.target.value); try { localStorage.setItem(CARD_OPACITY_KEY, e.target.value); } catch (err) {} });
+      document.getElementById('manual-reset-btn').addEventListener('click', () => { resetDailyTasks(true); showToast('Repeating tasks reset for today!'); });
       document.getElementById('notifications-toggle').addEventListener('change', async e => {
         if (e.target.checked) {
-          if (!('Notification' in window)) {
-            showToast('Notifications not supported in this browser.');
-            e.target.checked = false;
-            return;
-          }
-          const perm = await Notification.requestPermission();
-          if (perm !== 'granted') {
-            showToast('Notification permission denied.');
-            e.target.checked = false;
-            return;
-          }
+          if (!('Notification' in window)) { showToast('Notifications not supported in this browser.'); e.target.checked = false; return; }
+          if ((await Notification.requestPermission()) !== 'granted') { showToast('Notification permission denied.'); e.target.checked = false; return; }
         }
         state.notificationsEnabled = e.target.checked;
         saveState();
@@ -2311,12 +2105,8 @@
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'orbit-tasks-backup.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        a.href = url; a.download = 'orbit-tasks-backup.json';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
         showToast('Backup exported');
       });
 
@@ -2324,13 +2114,7 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            restoreFromParsed(JSON.parse(reader.result));
-          } catch (err) {
-            showToast('Could not parse JSON file.');
-          }
-        };
+        reader.onload = () => { try { restoreFromParsed(JSON.parse(reader.result)); } catch (err) { showToast('Could not parse JSON file.'); } };
         reader.readAsText(file);
         e.target.value = '';
       });
@@ -2339,30 +2123,17 @@
         const json = JSON.stringify(state, null, 2);
         document.getElementById('paste-backup-area').value = json;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(json)
-            .then(() => showToast('Backup copied to clipboard!'))
-            .catch(() => showToast('Select & copy from the box below.'));
-        } else {
-          showToast('Select & copy from the box below.');
-        }
+          navigator.clipboard.writeText(json).then(() => showToast('Backup copied to clipboard!')).catch(() => showToast('Select & copy from the box below.'));
+        } else showToast('Select & copy from the box below.');
       });
 
       document.getElementById('restore-paste-btn').addEventListener('click', () => {
         const raw = document.getElementById('paste-backup-area').value.trim();
-        if (!raw) {
-          showToast('Paste a JSON backup first.');
-          return;
-        }
-        try {
-          restoreFromParsed(JSON.parse(raw));
-        } catch (err) {
-          showToast('Invalid JSON text.');
-        }
+        if (!raw) { showToast('Paste a JSON backup first.'); return; }
+        try { restoreFromParsed(JSON.parse(raw)); } catch (err) { showToast('Invalid JSON text.'); }
       });
 
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) resetDailyTasks(false);
-      });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) resetDailyTasks(false); });
     }
 
     function init() {
@@ -2371,16 +2142,11 @@
       bindEvents();
       render();
       setInterval(checkRemindersAndRollover, 20000);
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
   </script>
 </body>
 </html>

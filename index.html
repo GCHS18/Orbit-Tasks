@@ -175,7 +175,7 @@
     .app-shell {
       max-width: 760px;
       margin: 0 auto;
-      padding: 18px 16px 96px;
+      padding: 18px 16px 118px;
       position: relative;
       z-index: 1;
     }
@@ -185,7 +185,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       padding: 14px 18px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -226,6 +226,34 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    /* Main View Tabs (Tasks | Notes) */
+    .view-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .view-tab-btn {
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .view-tab-btn.active {
+      background: linear-gradient(135deg, var(--btn-grad-1), var(--btn-grad-2));
+      color: var(--btn-text);
     }
 
     button, .btn {
@@ -279,6 +307,67 @@
       border-radius: 8px;
     }
 
+    /* Weekly Planner Strip */
+    .week-strip-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .week-strip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .week-day-btn {
+      flex-direction: column;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.74rem;
+    }
+
+    .week-day-btn .wd-num {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .week-day-btn .wd-count {
+      font-size: 0.65rem;
+      color: var(--accent-2);
+      min-height: 12px;
+    }
+
+    .week-day-btn.today {
+      border-color: var(--accent-2);
+    }
+
+    .week-day-btn.active {
+      background: linear-gradient(135deg, var(--btn-grad-1), var(--btn-grad-2));
+      color: var(--btn-text);
+      border-color: transparent;
+    }
+
+    .week-day-btn.active .wd-count {
+      color: var(--btn-text);
+    }
+
     .progress-bar-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -315,7 +404,6 @@
       transition: width 0.28s ease;
     }
 
-    /* Overdue catch-up banner */
     .overdue-bar {
       display: none;
       align-items: center;
@@ -386,11 +474,6 @@
       user-select: none;
       touch-action: none;
       line-height: 1;
-    }
-
-    .drag-handle:active {
-      cursor: grabbing;
-      color: var(--accent);
     }
 
     .category-title-group {
@@ -563,7 +646,6 @@
       gap: 4px;
     }
 
-    /* Task notes & clickable links */
     .task-notes-box {
       margin: 10px 0 6px 34px;
       padding: 10px 12px;
@@ -576,9 +658,20 @@
       word-break: break-word;
     }
 
-    .task-notes-box a {
+    .task-notes-box a,
+    .note-body a {
       color: var(--accent-2);
       text-decoration: underline;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .focus-drawer-bar {
+      margin: 8px 0 6px 34px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .steps-container {
@@ -635,6 +728,98 @@
       margin-top: 2px;
     }
 
+    /* Standalone Notes & Lists View */
+    .notes-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .note-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .note-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-word;
+    }
+
+    .note-body {
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note-list-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Floating Focus Timer (Pomodoro) */
+    .focus-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 520px;
+      background: #111827;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 80;
+    }
+
+    .focus-bar.open {
+      display: flex;
+    }
+
+    .focus-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .focus-task-name {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .focus-countdown {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
     .empty-state {
       padding: 16px;
       text-align: center;
@@ -643,6 +828,7 @@
     }
 
     input[type="text"],
+    input[type="number"],
     input[type="date"],
     input[type="time"],
     select,
@@ -1060,25 +1246,63 @@
       </div>
     </header>
 
-    <div class="progress-bar-wrap">
-      <div class="progress-meta">
-        <span>Today's Progress</span>
-        <strong id="progress-text">0 / 0 completed</strong>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progress-fill"></div>
-      </div>
-    </div>
+    <nav class="view-tabs" aria-label="Main views">
+      <button type="button" class="view-tab-btn active" id="tab-tasks-btn">✓ Tasks</button>
+      <button type="button" class="view-tab-btn" id="tab-notes-btn">📝 Notes &amp; Lists</button>
+    </nav>
 
-    <div class="overdue-bar" id="overdue-bar">
-      <span id="overdue-text">0 overdue tasks</span>
-      <button type="button" id="move-overdue-btn" class="btn-sm btn-primary">Move overdue to Today</button>
-    </div>
+    <!-- TASKS VIEW -->
+    <section id="tasks-view">
+      <div class="week-strip-wrap">
+        <div class="week-strip-header">
+          <span id="week-filter-label">This Week (tap a day to filter)</span>
+          <button type="button" id="week-clear-btn" class="btn-sm" style="display:none;padding:3px 8px;">Show All</button>
+        </div>
+        <div class="week-strip" id="week-strip"></div>
+      </div>
 
-    <main id="categories-container"></main>
+      <div class="progress-bar-wrap">
+        <div class="progress-meta">
+          <span>Today's Progress</span>
+          <strong id="progress-text">0 / 0 completed</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="overdue-bar" id="overdue-bar">
+        <span id="overdue-text">0 overdue tasks</span>
+        <button type="button" id="move-overdue-btn" class="btn-sm btn-primary">Move overdue to Today</button>
+      </div>
+
+      <main id="categories-container"></main>
+    </section>
+
+    <!-- NOTES & LISTS VIEW -->
+    <section id="notes-view" style="display:none;">
+      <div class="notes-toolbar">
+        <strong style="color:var(--accent);font-size:1rem;">Standalone Notes &amp; Lists</strong>
+        <button type="button" id="add-note-btn" class="btn-sm btn-primary">+ New Note / List</button>
+      </div>
+      <div id="notes-container"></div>
+    </section>
   </div>
 
   <button type="button" id="fab-add-task" class="btn-primary fab">+ New Task</button>
+
+  <!-- Floating Focus Timer -->
+  <div class="focus-bar" id="focus-bar">
+    <div class="focus-info">
+      <div class="focus-task-name" id="focus-task-name">Focus Session</div>
+      <div class="focus-countdown" id="focus-countdown">25:00</div>
+    </div>
+    <div class="btn-row" style="flex-wrap:nowrap;">
+      <button type="button" class="btn-sm btn-primary" id="focus-toggle-btn">Pause</button>
+      <button type="button" class="btn-sm" id="focus-reset-btn">Reset</button>
+      <button type="button" class="btn-icon btn-sm" id="focus-close-btn" title="Close timer">✕</button>
+    </div>
+  </div>
 
   <!-- Task Modal -->
   <div class="modal-backdrop" id="task-modal">
@@ -1135,6 +1359,41 @@
           <div class="btn-row" style="margin-left:auto;">
             <button type="button" data-close="task-modal">Cancel</button>
             <button type="submit" class="btn-primary">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Standalone Note / List Modal -->
+  <div class="modal-backdrop" id="note-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="note-modal-title">New Note / List</h2>
+        <button type="button" class="btn-icon" data-close="note-modal">✕</button>
+      </div>
+      <form id="note-form">
+        <input type="hidden" id="note-id" />
+        <div class="field">
+          <label for="note-title-input">Title</label>
+          <input type="text" id="note-title-input" placeholder="e.g. Grocery List, Hardware Run" required />
+        </div>
+        <div class="field">
+          <label for="note-type-select">Type</label>
+          <select id="note-type-select">
+            <option value="list">Checklist (checkable items)</option>
+            <option value="note">Freeform Note (with clickable links)</option>
+          </select>
+        </div>
+        <div class="field" id="note-body-field" style="display:none;">
+          <label for="note-body-input">Note Content</label>
+          <textarea id="note-body-input" placeholder="Write notes or paste links..."></textarea>
+        </div>
+        <div class="btn-row" style="justify-content: space-between; margin-top: 18px;">
+          <button type="button" id="delete-note-btn" class="btn-danger" style="display:none;">Delete</button>
+          <div class="btn-row" style="margin-left:auto;">
+            <button type="button" data-close="note-modal">Cancel</button>
+            <button type="submit" class="btn-primary">Save</button>
           </div>
         </div>
       </form>
@@ -1247,7 +1506,7 @@
       <div class="settings-group-title">Notifications</div>
       <label class="checkbox-row">
         <input type="checkbox" id="notifications-toggle" />
-        <span>Enable scheduled task reminders</span>
+        <span>Enable scheduled task &amp; focus timer reminders</span>
       </label>
 
       <hr class="section-divider" />
@@ -1309,62 +1568,20 @@
     }
 
     const BG_PRESETS = [
-      {
-        id: 'svg-planet-horizon', cat: 'space', tone: 'dark', label: 'Planet Horizon',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090d1a"/><stop offset="65%" stop-color="#172440"/><stop offset="100%" stop-color="#2a3f66"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="140" cy="180" r="2" fill="#fff"/><circle cx="660" cy="140" r="2.5" fill="#fff"/><circle cx="420" cy="260" r="1.5" fill="#cbd5e1"/><circle cx="260" cy="390" r="2" fill="#fde68a"/><circle cx="580" cy="340" r="1.8" fill="#fff"/><circle cx="400" cy="1180" r="460" fill="#1e3a5f" stroke="#7dd3fc" stroke-width="3"/><circle cx="400" cy="720" r="12" fill="#f6b87e"/></svg>`)
-      },
-      {
-        id: 'svg-deep-nebula', cat: 'space', tone: 'dark', label: 'Deep Nebula',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d0719"/><stop offset="50%" stop-color="#241342"/><stop offset="100%" stop-color="#0b182e"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 320 Q240 200 440 360 T800 280 L800 540 Q520 420 300 580 T0 480Z" fill="#7c3aed" fill-opacity="0.24"/><path d="M0 780 Q260 660 480 820 T800 720 L800 960 Q540 840 260 990 T0 900Z" fill="#ec4899" fill-opacity="0.18"/><circle cx="190" cy="160" r="2.2" fill="#fff"/><circle cx="620" cy="220" r="2" fill="#f9a8d4"/><circle cx="340" cy="640" r="1.8" fill="#fff"/><circle cx="680" cy="840" r="2.5" fill="#c4b5fd"/></svg>`)
-      },
-      {
-        id: 'svg-starfield-grid', cat: 'space', tone: 'dark', label: 'Starfield Grid',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#070b14"/><path d="M0 200H800M0 400H800M0 600H800M0 800H800M0 1000H800M160 0V1200M320 0V1200M480 0V1200M640 0V1200" stroke="#1e293b" stroke-width="1"/><circle cx="160" cy="200" r="3" fill="#67e8f9"/><circle cx="480" cy="400" r="2.5" fill="#f6b87e"/><circle cx="640" cy="800" r="3" fill="#c084fc"/><circle cx="320" cy="1000" r="2.5" fill="#fff"/></svg>`)
-      },
-      {
-        id: 'svg-solar-eclipse', cat: 'space', tone: 'dark', label: 'Solar Eclipse',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#080a12"/><circle cx="400" cy="480" r="168" fill="none" stroke="#f6b87e" stroke-width="14"/><circle cx="400" cy="480" r="160" fill="#080a12"/><circle cx="180" cy="190" r="2" fill="#fff"/><circle cx="630" cy="240" r="2.2" fill="#fff"/><circle cx="220" cy="880" r="1.8" fill="#fde68a"/><circle cx="590" cy="940" r="2" fill="#fff"/></svg>`)
-      },
-      {
-        id: 'svg-saturn-rings', cat: 'space', tone: 'dark', label: 'Saturn Rings',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#0b1021"/><circle cx="400" cy="600" r="130" fill="#d9a066"/><ellipse cx="400" cy="600" rx="280" ry="62" transform="rotate(-18 400 600)" fill="none" stroke="#f6d5a4" stroke-width="16"/><ellipse cx="400" cy="600" rx="315" ry="74" transform="rotate(-18 400 600)" fill="none" stroke="#67e8f9" stroke-width="4"/><circle cx="150" cy="220" r="2.2" fill="#fff"/><circle cx="640" cy="180" r="2" fill="#fff"/><circle cx="660" cy="960" r="2.5" fill="#fde68a"/></svg>`)
-      },
-      {
-        id: 'svg-asteroid-belt', cat: 'space', tone: 'dark', label: 'Asteroid Belt',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#090d16"/><ellipse cx="400" cy="600" rx="460" ry="180" transform="rotate(-24 400 600)" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="10 14"/><polygon points="180,320 210,305 230,335 200,360 170,345" fill="#475569"/><polygon points="590,260 630,245 645,280 610,295" fill="#64748b"/><polygon points="240,860 285,840 305,880 265,910" fill="#475569"/><polygon points="560,780 595,765 615,800 580,820" fill="#64748b"/></svg>`)
-      },
-      {
-        id: 'svg-clean-white', cat: 'white', tone: 'light', label: 'Clean White',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#f8fafc"/></svg>`)
-      },
-      {
-        id: 'svg-minimal-grid', cat: 'white', tone: 'light', label: 'Minimal Grid',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#ffffff"/><path d="M0 80H800M0 160H800M0 240H800M0 320H800M0 400H800M0 480H800M0 560H800M0 640H800M0 720H800M0 800H800M0 880H800M0 960H800M0 1040H800M0 1120H800M80 0V1200M160 0V1200M240 0V1200M320 0V1200M400 0V1200M480 0V1200M560 0V1200M640 0V1200M720 0V1200" stroke="#e2e8f0" stroke-width="1"/></svg>`)
-      },
-      {
-        id: 'svg-paper-lines', cat: 'white', tone: 'light', label: 'Paper Lines',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#f9fafb"/><path d="M0 100H800M0 200H800M0 300H800M0 400H800M0 500H800M0 600H800M0 700H800M0 800H800M0 900H800M0 1000H800M0 1100H800" stroke="#e5e7eb" stroke-width="2"/></svg>`)
-      },
-      {
-        id: 'svg-arctic-frost', cat: 'white', tone: 'light', label: 'Arctic Frost',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="660" cy="200" r="220" fill="#bae6fd" fill-opacity="0.35"/><circle cx="140" cy="980" r="260" fill="#cbd5e1" fill-opacity="0.35"/></svg>`)
-      },
-      {
-        id: 'svg-warm-peach', cat: 'soft', tone: 'light', label: 'Warm Peach',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffedd5"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="640" cy="220" r="180" fill="#fdba74" fill-opacity="0.35"/></svg>`)
-      },
-      {
-        id: 'svg-lavender-mist', cat: 'soft', tone: 'light', label: 'Lavender Mist',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3e8ff"/><stop offset="100%" stop-color="#e9d5ff"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="200" cy="300" r="200" fill="#d8b4fe" fill-opacity="0.38"/></svg>`)
-      },
-      {
-        id: 'svg-sage-breeze', cat: 'soft', tone: 'light', label: 'Sage Breeze',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="620" cy="860" r="240" fill="#a7f3d0" fill-opacity="0.35"/></svg>`)
-      },
-      {
-        id: 'svg-powder-blue', cat: 'soft', tone: 'light', label: 'Powder Blue',
-        url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="180" cy="860" r="220" fill="#7dd3fc" fill-opacity="0.3"/></svg>`)
-      }
+      { id: 'svg-planet-horizon', cat: 'space', tone: 'dark', label: 'Planet Horizon', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090d1a"/><stop offset="65%" stop-color="#172440"/><stop offset="100%" stop-color="#2a3f66"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="140" cy="180" r="2" fill="#fff"/><circle cx="660" cy="140" r="2.5" fill="#fff"/><circle cx="420" cy="260" r="1.5" fill="#cbd5e1"/><circle cx="260" cy="390" r="2" fill="#fde68a"/><circle cx="580" cy="340" r="1.8" fill="#fff"/><circle cx="400" cy="1180" r="460" fill="#1e3a5f" stroke="#7dd3fc" stroke-width="3"/><circle cx="400" cy="720" r="12" fill="#f6b87e"/></svg>`) },
+      { id: 'svg-deep-nebula', cat: 'space', tone: 'dark', label: 'Deep Nebula', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d0719"/><stop offset="50%" stop-color="#241342"/><stop offset="100%" stop-color="#0b182e"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 320 Q240 200 440 360 T800 280 L800 540 Q520 420 300 580 T0 480Z" fill="#7c3aed" fill-opacity="0.24"/><path d="M0 780 Q260 660 480 820 T800 720 L800 960 Q540 840 260 990 T0 900Z" fill="#ec4899" fill-opacity="0.18"/><circle cx="190" cy="160" r="2.2" fill="#fff"/><circle cx="620" cy="220" r="2" fill="#f9a8d4"/><circle cx="340" cy="640" r="1.8" fill="#fff"/><circle cx="680" cy="840" r="2.5" fill="#c4b5fd"/></svg>`) },
+      { id: 'svg-starfield-grid', cat: 'space', tone: 'dark', label: 'Starfield Grid', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#070b14"/><path d="M0 200H800M0 400H800M0 600H800M0 800H800M0 1000H800M160 0V1200M320 0V1200M480 0V1200M640 0V1200" stroke="#1e293b" stroke-width="1"/><circle cx="160" cy="200" r="3" fill="#67e8f9"/><circle cx="480" cy="400" r="2.5" fill="#f6b87e"/><circle cx="640" cy="800" r="3" fill="#c084fc"/><circle cx="320" cy="1000" r="2.5" fill="#fff"/></svg>`) },
+      { id: 'svg-solar-eclipse', cat: 'space', tone: 'dark', label: 'Solar Eclipse', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#080a12"/><circle cx="400" cy="480" r="168" fill="none" stroke="#f6b87e" stroke-width="14"/><circle cx="400" cy="480" r="160" fill="#080a12"/><circle cx="180" cy="190" r="2" fill="#fff"/><circle cx="630" cy="240" r="2.2" fill="#fff"/><circle cx="220" cy="880" r="1.8" fill="#fde68a"/><circle cx="590" cy="940" r="2" fill="#fff"/></svg>`) },
+      { id: 'svg-saturn-rings', cat: 'space', tone: 'dark', label: 'Saturn Rings', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#0b1021"/><circle cx="400" cy="600" r="130" fill="#d9a066"/><ellipse cx="400" cy="600" rx="280" ry="62" transform="rotate(-18 400 600)" fill="none" stroke="#f6d5a4" stroke-width="16"/><ellipse cx="400" cy="600" rx="315" ry="74" transform="rotate(-18 400 600)" fill="none" stroke="#67e8f9" stroke-width="4"/><circle cx="150" cy="220" r="2.2" fill="#fff"/><circle cx="640" cy="180" r="2" fill="#fff"/><circle cx="660" cy="960" r="2.5" fill="#fde68a"/></svg>`) },
+      { id: 'svg-asteroid-belt', cat: 'space', tone: 'dark', label: 'Asteroid Belt', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#090d16"/><ellipse cx="400" cy="600" rx="460" ry="180" transform="rotate(-24 400 600)" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="10 14"/><polygon points="180,320 210,305 230,335 200,360 170,345" fill="#475569"/><polygon points="590,260 630,245 645,280 610,295" fill="#64748b"/><polygon points="240,860 285,840 305,880 265,910" fill="#475569"/><polygon points="560,780 595,765 615,800 580,820" fill="#64748b"/></svg>`) },
+      { id: 'svg-clean-white', cat: 'white', tone: 'light', label: 'Clean White', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#f8fafc"/></svg>`) },
+      { id: 'svg-minimal-grid', cat: 'white', tone: 'light', label: 'Minimal Grid', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#ffffff"/><path d="M0 80H800M0 160H800M0 240H800M0 320H800M0 400H800M0 480H800M0 560H800M0 640H800M0 720H800M0 800H800M0 880H800M0 960H800M0 1040H800M0 1120H800M80 0V1200M160 0V1200M240 0V1200M320 0V1200M400 0V1200M480 0V1200M560 0V1200M640 0V1200M720 0V1200" stroke="#e2e8f0" stroke-width="1"/></svg>`) },
+      { id: 'svg-paper-lines', cat: 'white', tone: 'light', label: 'Paper Lines', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#f9fafb"/><path d="M0 100H800M0 200H800M0 300H800M0 400H800M0 500H800M0 600H800M0 700H800M0 800H800M0 900H800M0 1000H800M0 1100H800" stroke="#e5e7eb" stroke-width="2"/></svg>`) },
+      { id: 'svg-arctic-frost', cat: 'white', tone: 'light', label: 'Arctic Frost', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="660" cy="200" r="220" fill="#bae6fd" fill-opacity="0.35"/><circle cx="140" cy="980" r="260" fill="#cbd5e1" fill-opacity="0.35"/></svg>`) },
+      { id: 'svg-warm-peach', cat: 'soft', tone: 'light', label: 'Warm Peach', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffedd5"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="640" cy="220" r="180" fill="#fdba74" fill-opacity="0.35"/></svg>`) },
+      { id: 'svg-lavender-mist', cat: 'soft', tone: 'light', label: 'Lavender Mist', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3e8ff"/><stop offset="100%" stop-color="#e9d5ff"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="200" cy="300" r="200" fill="#d8b4fe" fill-opacity="0.38"/></svg>`) },
+      { id: 'svg-sage-breeze', cat: 'soft', tone: 'light', label: 'Sage Breeze', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="620" cy="860" r="240" fill="#a7f3d0" fill-opacity="0.35"/></svg>`) },
+      { id: 'svg-powder-blue', cat: 'soft', tone: 'light', label: 'Powder Blue', url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="180" cy="860" r="220" fill="#7dd3fc" fill-opacity="0.3"/></svg>`) }
     ];
 
     function getTodayDateString() { return formatDateYMD(new Date()); }
@@ -1389,8 +1606,13 @@
     function linkifyNotes(text) {
       const escaped = escapeHtml(text || '');
       return escaped.replace(
-        /(https?:\/\/[^\s<]+)/g,
-        '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+        /((?:https?:\/\/|www\.)[^\s<]+|[a-zA-Z0-9-]+\.(?:com|co\.nz|nz|org|net|io|dev|gov|edu)(?:\/[^\s<]*)?)/gi,
+        match => {
+          const clean = match.replace(/[.,;:!?)]+$/, '');
+          const trailing = match.slice(clean.length);
+          const href = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+          return `<a href="${href}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
+        }
       );
     }
     function getRepeatMode(task) {
@@ -1428,6 +1650,22 @@
       return false;
     }
 
+    function createDefaultNotes() {
+      return [
+        {
+          id: uid('note'), type: 'list', title: 'Grocery List', body: '',
+          items: [
+            { id: uid('ni'), text: 'Milk & eggs', done: false },
+            { id: uid('ni'), text: 'Bread', done: false }
+          ]
+        },
+        {
+          id: uid('note'), type: 'note', title: 'Quick Links & Reference',
+          body: 'Orbit Tasks repo: https://github.com/gchs18/Orbit-Tasks', items: []
+        }
+      ];
+    }
+
     function createDefaultState() {
       const today = getTodayDateString();
       return {
@@ -1455,11 +1693,14 @@
             date: today, time: '21:00', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null,
             notes: '', completed: false, steps: []
           }
-        ]
+        ],
+        notes: createDefaultNotes()
       };
     }
 
     let state = loadState();
+    let activeTab = 'tasks';
+    let weekFilterDate = null;
     let expandedTasks = new Set();
     let notifiedKeys = new Set();
     let collapsedCategories = loadCollapsed();
@@ -1470,6 +1711,14 @@
     let calSelectedDate = getTodayDateString();
     let draggedCatIndex = null;
     let confirmDeleteTask = false;
+    let confirmDeleteNote = false;
+
+    /* Focus Timer State */
+    let focusInterval = null;
+    let focusRemainingSec = 0;
+    let focusInitialSec = 25 * 60;
+    let focusRunning = false;
+    let focusTaskTitle = 'Focus Session';
 
     function loadCollapsed() {
       try {
@@ -1496,6 +1745,7 @@
         if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) return createDefaultState();
         parsed.tasks.forEach(normalizeTask);
         parsed.categories.forEach(c => { if (!c.icon) c.icon = '📌'; });
+        if (!Array.isArray(parsed.notes)) parsed.notes = createDefaultNotes();
         return parsed;
       } catch (e) { return createDefaultState(); }
     }
@@ -1513,6 +1763,89 @@
     }
     function escapeHtml(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /* Focus Timer (Pomodoro) */
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    function updateFocusUI() {
+      document.getElementById('focus-task-name').textContent = focusTaskTitle;
+      document.getElementById('focus-countdown').textContent = formatTimer(focusRemainingSec);
+      document.getElementById('focus-toggle-btn').textContent = focusRunning ? 'Pause' : 'Resume';
+    }
+    function startFocusTimer(taskTitle, minutes) {
+      const mins = Math.max(1, Number(minutes) || 25);
+      focusTaskTitle = taskTitle || 'Focus Session';
+      focusInitialSec = Math.round(mins * 60);
+      focusRemainingSec = focusInitialSec;
+      focusRunning = true;
+      clearInterval(focusInterval);
+      document.getElementById('focus-bar').classList.add('open');
+      updateFocusUI();
+      focusInterval = setInterval(() => {
+        if (!focusRunning) return;
+        focusRemainingSec -= 1;
+        if (focusRemainingSec <= 0) {
+          focusRemainingSec = 0;
+          focusRunning = false;
+          clearInterval(focusInterval);
+          showToast(`Focus complete: ${focusTaskTitle}`);
+          if (state.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('Focus Timer Complete', { body: focusTaskTitle });
+          }
+        }
+        updateFocusUI();
+      }, 1000);
+    }
+
+    /* Tabs */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tab-tasks-btn').classList.toggle('active', tab === 'tasks');
+      document.getElementById('tab-notes-btn').classList.toggle('active', tab === 'notes');
+      document.getElementById('tasks-view').style.display = tab === 'tasks' ? 'block' : 'none';
+      document.getElementById('notes-view').style.display = tab === 'notes' ? 'block' : 'none';
+      document.getElementById('fab-add-task').textContent = tab === 'tasks' ? '+ New Task' : '+ New Note';
+      if (tab === 'notes') renderNotes();
+    }
+
+    /* Weekly Planner Strip */
+    function renderWeekStrip() {
+      const strip = document.getElementById('week-strip');
+      strip.innerHTML = '';
+      const today = new Date();
+      const todayStr = formatDateYMD(today);
+      const dayOfWeek = today.getDay();
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + mondayOffset);
+
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const dateStr = formatDateYMD(dt);
+        const count = state.tasks.filter(t => !t.completed && isTaskDueOnDate(t, dateStr)).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `week-day-btn${dateStr === todayStr ? ' today' : ''}${dateStr === weekFilterDate ? ' active' : ''}`;
+        btn.innerHTML = `<span>${DAY_NAMES[dt.getDay()]}</span><span class="wd-num">${dt.getDate()}</span><span class="wd-count">${count ? count : ''}</span>`;
+        btn.addEventListener('click', () => {
+          weekFilterDate = weekFilterDate === dateStr ? null : dateStr;
+          render();
+        });
+        strip.appendChild(btn);
+      }
+
+      const label = document.getElementById('week-filter-label');
+      const clearBtn = document.getElementById('week-clear-btn');
+      if (weekFilterDate) {
+        label.textContent = `Showing: ${formatDisplayDate(weekFilterDate)}`;
+        clearBtn.style.display = 'inline-flex';
+      } else {
+        label.textContent = 'This Week (tap a day to filter)';
+        clearBtn.style.display = 'none';
+      }
     }
 
     function renderThemes() {
@@ -1680,7 +2013,7 @@
             ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
           </div>
           <div class="task-actions">
-            <button type="button" class="btn-icon btn-sm" title="Notes & sub-steps">${isExpanded ? '▾' : '▸'}</button>
+            <button type="button" class="btn-icon btn-sm" title="Focus, notes & sub-steps">${isExpanded ? '▾' : '▸'}</button>
             <button type="button" class="btn-icon btn-sm" title="Edit">✎</button>
           </div>
         </div>
@@ -1719,6 +2052,25 @@
       editTaskBtn.addEventListener('click', () => openTaskModal(task.id));
 
       if (isExpanded) {
+        const focusBar = document.createElement('div');
+        focusBar.className = 'focus-drawer-bar';
+        focusBar.innerHTML = `
+          <span style="font-size:0.76rem;color:var(--text-muted);font-weight:600;">⏱ Focus:</span>
+          <button type="button" class="btn-sm" data-mins="25">25m</button>
+          <button type="button" class="btn-sm" data-mins="15">15m</button>
+          <button type="button" class="btn-sm" data-mins="5">5m</button>
+          <input type="number" min="1" max="180" placeholder="min" style="width:62px;padding:4px 6px;font-size:0.78rem;" />
+          <button type="button" class="btn-sm btn-primary" data-custom-start="1">Start</button>
+        `;
+        focusBar.querySelectorAll('[data-mins]').forEach(btn => {
+          btn.addEventListener('click', () => startFocusTimer(task.title, Number(btn.getAttribute('data-mins'))));
+        });
+        focusBar.querySelector('[data-custom-start]').addEventListener('click', () => {
+          const val = Number(focusBar.querySelector('input').value) || 25;
+          startFocusTimer(task.title, val);
+        });
+        item.appendChild(focusBar);
+
         if (hasNotes) {
           const notesBox = document.createElement('div');
           notesBox.className = 'task-notes-box';
@@ -1781,14 +2133,15 @@
       document.getElementById('last-reset-label').textContent = state.lastResetDate || getTodayDateString();
       document.getElementById('notifications-toggle').checked = !!state.notificationsEnabled;
 
+      renderWeekStrip();
+
       const totalTasks = state.tasks.length;
       const doneTasks = state.tasks.filter(t => t.completed).length;
       document.getElementById('progress-text').textContent = `${doneTasks} / ${totalTasks} completed`;
       document.getElementById('progress-fill').style.width = totalTasks ? `${Math.round((doneTasks / totalTasks) * 100)}%` : '0%';
 
       const overdueTasks = state.tasks.filter(isTaskOverdue);
-      const overdueBar = document.getElementById('overdue-bar');
-      overdueBar.classList.toggle('show', overdueTasks.length > 0);
+      document.getElementById('overdue-bar').classList.toggle('show', overdueTasks.length > 0 && !weekFilterDate);
       document.getElementById('overdue-text').textContent =
         `${overdueTasks.length} overdue ${overdueTasks.length === 1 ? 'task' : 'tasks'}`;
 
@@ -1797,7 +2150,7 @@
 
       state.categories.forEach((cat, idx) => {
         const catTasks = state.tasks
-          .filter(t => !t.completed && t.categoryId === cat.id)
+          .filter(t => !t.completed && t.categoryId === cat.id && (!weekFilterDate || isTaskDueOnDate(t, weekFilterDate)))
           .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.title || '').localeCompare(b.title || ''));
 
         const isCollapsed = collapsedCategories.has(cat.id);
@@ -1806,25 +2159,11 @@
         card.dataset.catIndex = idx;
         card.draggable = true;
 
-        card.addEventListener('dragstart', e => {
-          draggedCatIndex = idx;
-          card.classList.add('dragging');
-          e.dataTransfer.effectAllowed = 'move';
-        });
-        card.addEventListener('dragend', () => {
-          draggedCatIndex = null;
-          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
-        });
-        card.addEventListener('dragover', e => {
-          e.preventDefault();
-          if (draggedCatIndex !== null && draggedCatIndex !== idx) card.classList.add('drag-over');
-        });
+        card.addEventListener('dragstart', e => { draggedCatIndex = idx; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+        card.addEventListener('dragend', () => { draggedCatIndex = null; document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over')); });
+        card.addEventListener('dragover', e => { e.preventDefault(); if (draggedCatIndex !== null && draggedCatIndex !== idx) card.classList.add('drag-over'); });
         card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
-        card.addEventListener('drop', e => {
-          e.preventDefault();
-          card.classList.remove('drag-over');
-          reorderCategories(draggedCatIndex, idx);
-        });
+        card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drag-over'); reorderCategories(draggedCatIndex, idx); });
 
         const header = document.createElement('div');
         header.className = 'category-header';
@@ -1869,7 +2208,7 @@
 
         const [editBtn, addBtn] = header.querySelectorAll('.category-controls button');
         editBtn.addEventListener('click', () => openCategoryModal(cat.id));
-        addBtn.addEventListener('click', () => openTaskModal(null, cat.id));
+        addBtn.addEventListener('click', () => openTaskModal(null, cat.id, weekFilterDate));
         card.appendChild(header);
 
         const list = document.createElement('div');
@@ -1877,7 +2216,7 @@
         if (catTasks.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'No active tasks here.';
+          empty.textContent = weekFilterDate ? 'No tasks scheduled for this day.' : 'No active tasks here.';
           list.appendChild(empty);
         } else {
           catTasks.forEach(task => list.appendChild(buildTaskElement(task, false)));
@@ -1919,6 +2258,102 @@
       }
       compCard.appendChild(compList);
       container.appendChild(compCard);
+    }
+
+    /* Standalone Notes & Lists Rendering */
+    function renderNotes() {
+      const container = document.getElementById('notes-container');
+      container.innerHTML = '';
+      if (!state.notes.length) {
+        container.innerHTML = '<div class="note-card empty-state">No notes or lists yet. Tap <strong>+ New Note / List</strong> to create one.</div>';
+        return;
+      }
+
+      state.notes.forEach(note => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        const header = document.createElement('div');
+        header.className = 'note-card-header';
+        header.innerHTML = `
+          <span class="note-title">${note.type === 'list' ? '☑ ' : '📝 '}${escapeHtml(note.title)}</span>
+          <button type="button" class="btn-icon btn-sm" title="Edit">✎</button>
+        `;
+        header.querySelector('button').addEventListener('click', () => openNoteModal(note.id));
+        card.appendChild(header);
+
+        if (note.type === 'list') {
+          const itemsWrap = document.createElement('div');
+          itemsWrap.className = 'note-list-items';
+          const items = Array.isArray(note.items) ? note.items : [];
+          items.forEach(it => {
+            const row = document.createElement('div');
+            row.className = `step-row${it.done ? ' completed' : ''}`;
+            row.innerHTML = `
+              <button type="button" class="step-check">${it.done ? '✓' : ''}</button>
+              <span class="step-title">${escapeHtml(it.text)}</span>
+              <button type="button" class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
+            `;
+            row.querySelector('.step-check').addEventListener('click', () => {
+              it.done = !it.done; saveState(); renderNotes();
+            });
+            row.querySelector('.btn-danger').addEventListener('click', () => {
+              note.items = note.items.filter(x => x.id !== it.id); saveState(); renderNotes();
+            });
+            itemsWrap.appendChild(row);
+          });
+          card.appendChild(itemsWrap);
+
+          const addForm = document.createElement('form');
+          addForm.className = 'add-step-form';
+          addForm.innerHTML = `
+            <input type="text" placeholder="Add item..." style="padding:7px 10px;font-size:0.84rem;" required />
+            <button type="submit" class="btn-sm btn-primary">Add</button>
+          `;
+          addForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const val = addForm.querySelector('input').value.trim();
+            if (!val) return;
+            if (!Array.isArray(note.items)) note.items = [];
+            note.items.push({ id: uid('ni'), text: val, done: false });
+            saveState();
+            renderNotes();
+          });
+          card.appendChild(addForm);
+        } else {
+          const body = document.createElement('div');
+          body.className = 'note-body';
+          body.innerHTML = note.body ? linkifyNotes(note.body) : '<span style="color:var(--text-muted);">Empty note</span>';
+          card.appendChild(body);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function openNoteModal(noteId = null) {
+      const delBtn = document.getElementById('delete-note-btn');
+      confirmDeleteNote = false;
+      delBtn.textContent = 'Delete';
+      if (noteId) {
+        const note = state.notes.find(n => n.id === noteId);
+        if (!note) return;
+        document.getElementById('note-modal-title').textContent = 'Edit Note / List';
+        document.getElementById('note-id').value = note.id;
+        document.getElementById('note-title-input').value = note.title || '';
+        document.getElementById('note-type-select').value = note.type || 'list';
+        document.getElementById('note-body-input').value = note.body || '';
+        document.getElementById('note-body-field').style.display = note.type === 'note' ? 'block' : 'none';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('note-modal-title').textContent = 'New Note / List';
+        document.getElementById('note-id').value = '';
+        document.getElementById('note-title-input').value = '';
+        document.getElementById('note-type-select').value = 'list';
+        document.getElementById('note-body-input').value = '';
+        document.getElementById('note-body-field').style.display = 'none';
+        delBtn.style.display = 'none';
+      }
+      openModal('note-modal');
+      setTimeout(() => document.getElementById('note-title-input').focus(), 40);
     }
 
     function renderCalendar() {
@@ -2062,11 +2497,13 @@
       if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) { showToast('Invalid backup format.'); return false; }
       parsed.tasks.forEach(normalizeTask);
       parsed.categories.forEach(c => { if (!c.icon) c.icon = '📌'; });
+      if (!Array.isArray(parsed.notes)) parsed.notes = createDefaultNotes();
       state = parsed;
       saveState();
       resetDailyTasks(false);
       render();
-      showToast('Tasks restored!');
+      renderNotes();
+      showToast('Backup restored!');
       return true;
     }
 
@@ -2088,7 +2525,67 @@
 
     function bindEvents() {
       document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close'))));
-      document.getElementById('fab-add-task').addEventListener('click', () => openTaskModal());
+      document.getElementById('tab-tasks-btn').addEventListener('click', () => switchTab('tasks'));
+      document.getElementById('tab-notes-btn').addEventListener('click', () => switchTab('notes'));
+      document.getElementById('week-clear-btn').addEventListener('click', () => { weekFilterDate = null; render(); });
+
+      document.getElementById('fab-add-task').addEventListener('click', () => {
+        if (activeTab === 'notes') openNoteModal(null);
+        else openTaskModal(null, null, weekFilterDate);
+      });
+      document.getElementById('add-note-btn').addEventListener('click', () => openNoteModal(null));
+      document.getElementById('note-type-select').addEventListener('change', e => {
+        document.getElementById('note-body-field').style.display = e.target.value === 'note' ? 'block' : 'none';
+      });
+      document.getElementById('note-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('note-id').value;
+        const title = document.getElementById('note-title-input').value.trim();
+        const type = document.getElementById('note-type-select').value;
+        const body = document.getElementById('note-body-input').value;
+        if (!title) return;
+        if (id) {
+          const note = state.notes.find(n => n.id === id);
+          if (note) { note.title = title; note.type = type; note.body = body; if (!Array.isArray(note.items)) note.items = []; }
+        } else {
+          state.notes.unshift({ id: uid('note'), title, type, body, items: [] });
+        }
+        saveState();
+        closeModal('note-modal');
+        renderNotes();
+        showToast(id ? 'Updated' : 'Saved');
+      });
+      document.getElementById('delete-note-btn').addEventListener('click', () => {
+        const id = document.getElementById('note-id').value;
+        if (!id) return;
+        if (!confirmDeleteNote) {
+          confirmDeleteNote = true;
+          document.getElementById('delete-note-btn').textContent = 'Confirm Delete';
+          return;
+        }
+        state.notes = state.notes.filter(n => n.id !== id);
+        saveState();
+        closeModal('note-modal');
+        renderNotes();
+        showToast('Deleted');
+      });
+
+      /* Focus Timer Controls */
+      document.getElementById('focus-toggle-btn').addEventListener('click', () => {
+        focusRunning = !focusRunning;
+        updateFocusUI();
+      });
+      document.getElementById('focus-reset-btn').addEventListener('click', () => {
+        focusRemainingSec = focusInitialSec;
+        focusRunning = false;
+        updateFocusUI();
+      });
+      document.getElementById('focus-close-btn').addEventListener('click', () => {
+        focusRunning = false;
+        clearInterval(focusInterval);
+        document.getElementById('focus-bar').classList.remove('open');
+      });
+
       document.getElementById('open-settings-btn').addEventListener('click', () => { renderThemes(); renderBgGallery(); openModal('settings-modal'); });
       document.getElementById('open-calendar-btn').addEventListener('click', () => { calSelectedDate = getTodayDateString(); calViewDate = new Date(); renderCalendar(); openModal('calendar-modal'); });
       document.getElementById('cal-prev-btn').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); });
@@ -2101,15 +2598,9 @@
       document.getElementById('move-overdue-btn').addEventListener('click', () => {
         const today = getTodayDateString();
         let moved = 0;
-        state.tasks.forEach(task => {
-          if (isTaskOverdue(task)) {
-            task.date = today;
-            moved += 1;
-          }
-        });
+        state.tasks.forEach(task => { if (isTaskOverdue(task)) { task.date = today; moved += 1; } });
         if (moved > 0) {
-          saveState();
-          render();
+          saveState(); render();
           showToast(`Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to Today`);
         }
       });
@@ -2255,6 +2746,7 @@
       resetDailyTasks(false);
       bindEvents();
       render();
+      renderNotes();
       setInterval(checkRemindersAndRollover, 20000);
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     }

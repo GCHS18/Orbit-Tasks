@@ -284,7 +284,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
 
@@ -313,6 +313,26 @@
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
       border-radius: 999px;
       transition: width 0.28s ease;
+    }
+
+    /* Overdue catch-up banner */
+    .overdue-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: var(--radius);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #fde68a;
+      font-size: 0.86rem;
+      box-shadow: var(--shadow);
+    }
+
+    .overdue-bar.show {
+      display: flex;
     }
 
     .category-card {
@@ -437,6 +457,11 @@
       border-bottom: none;
     }
 
+    .task-item.overdue {
+      border-left: 3px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.06);
+    }
+
     .task-row {
       display: flex;
       align-items: flex-start;
@@ -521,6 +546,13 @@
       font-weight: 700;
     }
 
+    .badge.overdue {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.48);
+      background: rgba(245, 158, 11, 0.18);
+      font-weight: 700;
+    }
+
     .badge.origin {
       color: var(--text-muted);
     }
@@ -529,6 +561,24 @@
       display: flex;
       align-items: center;
       gap: 4px;
+    }
+
+    /* Task notes & clickable links */
+    .task-notes-box {
+      margin: 10px 0 6px 34px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-notes-box a {
+      color: var(--accent-2);
+      text-decoration: underline;
     }
 
     .steps-container {
@@ -614,6 +664,11 @@
 
     textarea {
       resize: vertical;
+      min-height: 82px;
+      font-size: 0.86rem;
+    }
+
+    #paste-backup-area {
       min-height: 92px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.78rem;
@@ -1015,6 +1070,11 @@
       </div>
     </div>
 
+    <div class="overdue-bar" id="overdue-bar">
+      <span id="overdue-text">0 overdue tasks</span>
+      <button type="button" id="move-overdue-btn" class="btn-sm btn-primary">Move overdue to Today</button>
+    </div>
+
     <main id="categories-container"></main>
   </div>
 
@@ -1065,6 +1125,10 @@
             <button type="button" class="weekday-pill" data-day="6">Sat</button>
             <button type="button" class="weekday-pill" data-day="0">Sun</button>
           </div>
+        </div>
+        <div class="field">
+          <label for="task-notes">Notes &amp; Links (optional)</label>
+          <textarea id="task-notes" placeholder="Add details, lists, or paste links (URLs become clickable)..."></textarea>
         </div>
         <div class="btn-row" style="justify-content: space-between; margin-top: 18px;">
           <button type="button" id="delete-task-btn" class="btn-danger" style="display:none;">Delete Task</button>
@@ -1319,6 +1383,16 @@
     function uid(prefix = 'id') {
       return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     }
+    function isTaskOverdue(task) {
+      return !task.completed && Boolean(task.date) && task.date < getTodayDateString();
+    }
+    function linkifyNotes(text) {
+      const escaped = escapeHtml(text || '');
+      return escaped.replace(
+        /(https?:\/\/[^\s<]+)/g,
+        '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
+      );
+    }
     function getRepeatMode(task) {
       if (task.repeat) return task.repeat;
       return (task.repeatDaily || task.daily) ? 'daily' : 'none';
@@ -1367,16 +1441,19 @@
         tasks: [
           {
             id: uid('task'), title: 'Drink water & plan top 3 priorities', categoryId: 'morning', originalCategoryId: 'morning',
-            date: today, time: '07:30', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false,
+            date: today, time: '07:30', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null,
+            notes: '', completed: false,
             steps: [{ id: uid('step'), title: 'Glass of water', completed: false }, { id: uid('step'), title: 'Check calendar', completed: false }]
           },
           {
             id: uid('task'), title: 'Review today’s work tasks', categoryId: 'work', originalCategoryId: 'work',
-            date: today, time: '09:00', repeat: 'weekdays', repeatDays: [1,2,3,4,5], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false, steps: []
+            date: today, time: '09:00', repeat: 'weekdays', repeatDays: [1,2,3,4,5], repeatDaily: true, streak: 0, lastCompletedDate: null,
+            notes: '', completed: false, steps: []
           },
           {
             id: uid('task'), title: 'Wind down & prep for tomorrow', categoryId: 'evening', originalCategoryId: 'evening',
-            date: today, time: '21:00', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null, completed: false, steps: []
+            date: today, time: '21:00', repeat: 'daily', repeatDays: [], repeatDaily: true, streak: 0, lastCompletedDate: null,
+            notes: '', completed: false, steps: []
           }
         ]
       };
@@ -1409,6 +1486,7 @@
       if (!Array.isArray(t.repeatDays)) t.repeatDays = [];
       if (typeof t.streak !== 'number') t.streak = 0;
       if (!t.lastCompletedDate) t.lastCompletedDate = null;
+      if (typeof t.notes !== 'string') t.notes = '';
     }
     function loadState() {
       try {
@@ -1575,19 +1653,22 @@
     }
 
     function buildTaskElement(task, showOriginBadge = false) {
+      const overdue = isTaskOverdue(task);
       const item = document.createElement('div');
-      item.className = `task-item${task.completed ? ' completed' : ''}`;
+      item.className = `task-item${task.completed ? ' completed' : ''}${overdue ? ' overdue' : ''}`;
       const steps = Array.isArray(task.steps) ? task.steps : [];
       const stepsDone = steps.filter(s => s.completed).length;
       const isExpanded = expandedTasks.has(task.id);
       const repeatLabel = getRepeatLabel(task);
+      const hasNotes = Boolean(task.notes && task.notes.trim());
 
       const badgesHtml = [
         showOriginBadge ? `<span class="badge origin">${escapeHtml(getCategoryName(task.originalCategoryId || task.categoryId))}</span>` : '',
-        task.date ? `<span class="badge">${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
+        task.date ? `<span class="badge${overdue ? ' overdue' : ''}">${overdue ? '⚠ Overdue • ' : ''}${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
         task.time ? `<span class="badge time">${escapeHtml(task.time)}</span>` : '',
         repeatLabel ? `<span class="badge daily">${escapeHtml(repeatLabel)}</span>` : '',
         (task.streak && task.streak > 0) ? `<span class="badge streak">🔥 ${task.streak}d</span>` : '',
+        hasNotes ? `<span class="badge">📝 Notes</span>` : '',
         steps.length ? `<span class="badge">${stepsDone}/${steps.length} steps</span>` : ''
       ].join('');
 
@@ -1599,7 +1680,7 @@
             ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
           </div>
           <div class="task-actions">
-            <button type="button" class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
+            <button type="button" class="btn-icon btn-sm" title="Notes & sub-steps">${isExpanded ? '▾' : '▸'}</button>
             <button type="button" class="btn-icon btn-sm" title="Edit">✎</button>
           </div>
         </div>
@@ -1638,6 +1719,13 @@
       editTaskBtn.addEventListener('click', () => openTaskModal(task.id));
 
       if (isExpanded) {
+        if (hasNotes) {
+          const notesBox = document.createElement('div');
+          notesBox.className = 'task-notes-box';
+          notesBox.innerHTML = linkifyNotes(task.notes);
+          item.appendChild(notesBox);
+        }
+
         const stepsWrap = document.createElement('div');
         stepsWrap.className = 'steps-container';
         steps.forEach(step => {
@@ -1697,6 +1785,12 @@
       const doneTasks = state.tasks.filter(t => t.completed).length;
       document.getElementById('progress-text').textContent = `${doneTasks} / ${totalTasks} completed`;
       document.getElementById('progress-fill').style.width = totalTasks ? `${Math.round((doneTasks / totalTasks) * 100)}%` : '0%';
+
+      const overdueTasks = state.tasks.filter(isTaskOverdue);
+      const overdueBar = document.getElementById('overdue-bar');
+      overdueBar.classList.toggle('show', overdueTasks.length > 0);
+      document.getElementById('overdue-text').textContent =
+        `${overdueTasks.length} overdue ${overdueTasks.length === 1 ? 'task' : 'tasks'}`;
 
       const container = document.getElementById('categories-container');
       container.innerHTML = '';
@@ -1945,6 +2039,7 @@
         document.getElementById('task-date').value = task.date || getTodayDateString();
         document.getElementById('task-time').value = task.time || '';
         document.getElementById('task-repeat').value = mode;
+        document.getElementById('task-notes').value = task.notes || '';
         syncWeekdayPicker(mode, Array.isArray(task.repeatDays) ? task.repeatDays : []);
         delBtn.style.display = 'inline-flex';
       } else {
@@ -1955,6 +2050,7 @@
         document.getElementById('task-date').value = defaultDate || getTodayDateString();
         document.getElementById('task-time').value = '';
         document.getElementById('task-repeat').value = 'none';
+        document.getElementById('task-notes').value = '';
         syncWeekdayPicker('none', []);
         delBtn.style.display = 'none';
       }
@@ -2002,6 +2098,22 @@
       document.getElementById('task-repeat').addEventListener('change', e => syncWeekdayPicker(e.target.value, []));
       document.querySelectorAll('#weekday-picker .weekday-pill').forEach(btn => btn.addEventListener('click', () => btn.classList.toggle('active')));
 
+      document.getElementById('move-overdue-btn').addEventListener('click', () => {
+        const today = getTodayDateString();
+        let moved = 0;
+        state.tasks.forEach(task => {
+          if (isTaskOverdue(task)) {
+            task.date = today;
+            moved += 1;
+          }
+        });
+        if (moved > 0) {
+          saveState();
+          render();
+          showToast(`Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to Today`);
+        }
+      });
+
       document.getElementById('delete-task-btn').addEventListener('click', () => {
         const id = document.getElementById('task-id').value;
         if (!id) return;
@@ -2025,6 +2137,7 @@
         const date = document.getElementById('task-date').value;
         const time = document.getElementById('task-time').value;
         const repeat = document.getElementById('task-repeat').value;
+        const notes = document.getElementById('task-notes').value;
         const repeatDays = repeat === 'custom'
           ? Array.from(document.querySelectorAll('#weekday-picker .weekday-pill.active')).map(b => Number(b.getAttribute('data-day')))
           : (repeat === 'weekdays' ? [1,2,3,4,5] : []);
@@ -2035,9 +2148,10 @@
           if (task) {
             task.title = title; task.categoryId = categoryId; task.originalCategoryId = categoryId;
             task.date = date; task.time = time; task.repeat = repeat; task.repeatDays = repeatDays; task.repeatDaily = repeatDaily;
+            task.notes = notes;
           }
         } else {
-          state.tasks.push({ id: uid('task'), title, categoryId, originalCategoryId: categoryId, date, time, repeat, repeatDays, repeatDaily, streak: 0, lastCompletedDate: null, completed: false, steps: [] });
+          state.tasks.push({ id: uid('task'), title, categoryId, originalCategoryId: categoryId, date, time, repeat, repeatDays, repeatDaily, streak: 0, lastCompletedDate: null, notes, completed: false, steps: [] });
         }
         saveState();
         closeModal('task-modal');

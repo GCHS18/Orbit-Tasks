@@ -10,7 +10,9 @@
     :root,
     [data-theme="sunrise"] {
       --bg-base: #0a0e1a;
-      --surface: rgba(12, 18, 32, 0.78);
+      --card-rgb: 12, 18, 32;
+      --card-alpha: 0.78;
+      --surface: rgba(var(--card-rgb), var(--card-alpha));
       --surface-header: rgba(255, 255, 255, 0.05);
       --border: rgba(255, 255, 255, 0.14);
       --border-strong: rgba(246, 184, 126, 0.5);
@@ -29,7 +31,7 @@
 
     [data-theme="nebula"] {
       --bg-base: #10091c;
-      --surface: rgba(20, 12, 36, 0.8);
+      --card-rgb: 20, 12, 36;
       --border: rgba(216, 180, 254, 0.2);
       --border-strong: rgba(192, 132, 252, 0.55);
       --accent: #c084fc;
@@ -41,7 +43,7 @@
 
     [data-theme="ocean"] {
       --bg-base: #06131c;
-      --surface: rgba(7, 22, 34, 0.8);
+      --card-rgb: 7, 22, 34;
       --border: rgba(103, 232, 249, 0.2);
       --border-strong: rgba(56, 189, 248, 0.55);
       --accent: #38bdf8;
@@ -53,7 +55,7 @@
 
     [data-theme="emerald"] {
       --bg-base: #071411;
-      --surface: rgba(9, 26, 21, 0.8);
+      --card-rgb: 9, 26, 21;
       --border: rgba(110, 231, 183, 0.2);
       --border-strong: rgba(52, 211, 153, 0.52);
       --accent: #34d399;
@@ -65,7 +67,7 @@
 
     [data-theme="slate"] {
       --bg-base: #090b10;
-      --surface: rgba(16, 20, 28, 0.82);
+      --card-rgb: 16, 20, 28;
       --border: rgba(255, 255, 255, 0.16);
       --border-strong: rgba(226, 232, 240, 0.45);
       --accent: #e2e8f0;
@@ -77,7 +79,7 @@
 
     [data-theme="crimson"] {
       --bg-base: #16080b;
-      --surface: rgba(28, 11, 16, 0.8);
+      --card-rgb: 28, 11, 16;
       --border: rgba(252, 165, 165, 0.2);
       --border-strong: rgba(248, 113, 113, 0.55);
       --accent: #f87171;
@@ -89,7 +91,7 @@
 
     [data-theme="amber"] {
       --bg-base: #161006;
-      --surface: rgba(28, 21, 9, 0.8);
+      --card-rgb: 28, 21, 9;
       --border: rgba(252, 211, 77, 0.2);
       --border-strong: rgba(251, 191, 36, 0.55);
       --accent: #fbbf24;
@@ -101,7 +103,7 @@
 
     [data-theme="indigo"] {
       --bg-base: #0a0c1f;
-      --surface: rgba(14, 17, 42, 0.8);
+      --card-rgb: 14, 17, 42;
       --border: rgba(165, 180, 252, 0.2);
       --border-strong: rgba(129, 140, 248, 0.55);
       --accent: #818cf8;
@@ -113,7 +115,7 @@
 
     [data-theme="rose"] {
       --bg-base: #170812;
-      --surface: rgba(30, 11, 23, 0.8);
+      --card-rgb: 30, 11, 23;
       --border: rgba(249, 168, 212, 0.2);
       --border-strong: rgba(244, 114, 182, 0.55);
       --accent: #f472b6;
@@ -125,7 +127,7 @@
 
     [data-theme="arctic"] {
       --bg-base: #08121a;
-      --surface: rgba(11, 24, 34, 0.8);
+      --card-rgb: 11, 24, 34;
       --border: rgba(186, 230, 253, 0.22);
       --border-strong: rgba(125, 211, 252, 0.55);
       --accent: #7dd3fc;
@@ -133,11 +135,6 @@
       --btn-grad-1: #7dd3fc;
       --btn-grad-2: #38bdf8;
       --btn-text: #061520;
-    }
-
-    /* Strengthen card fill slightly when light backgrounds are active */
-    [data-bg-tone="light"] {
-      --surface: rgba(12, 18, 32, 0.88);
     }
 
     * {
@@ -496,6 +493,13 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
+    .badge.streak {
+      color: #fb923c;
+      border-color: rgba(251, 146, 60, 0.4);
+      background: rgba(251, 146, 60, 0.14);
+      font-weight: 700;
+    }
+
     .badge.origin {
       color: var(--text-muted);
     }
@@ -592,6 +596,29 @@
       min-height: 92px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.78rem;
+    }
+
+    .weekday-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .weekday-pill {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .weekday-pill.active {
+      background: var(--accent);
+      color: var(--btn-text);
+      border-color: transparent;
     }
 
     .modal-backdrop {
@@ -714,6 +741,96 @@
       flex-shrink: 0;
     }
 
+    /* Calendar styles */
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cal-month-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .cal-weekdays,
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-weekdays span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .cal-day {
+      padding: 7px 2px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.today {
+      border-color: var(--accent-2);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      color: var(--btn-text);
+      font-weight: 700;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .cal-day.selected .cal-dot {
+      background: var(--btn-text);
+    }
+
+    .cal-task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cal-task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
     /* Background gallery & filter tabs */
     .bg-tabs {
       display: flex;
@@ -776,7 +893,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Icon selector grid */
     .icon-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -864,6 +980,7 @@
         <div class="date-label" id="header-date"></div>
       </div>
       <div class="header-actions">
+        <button type="button" id="open-calendar-btn" class="btn-icon" title="Calendar" aria-label="Calendar">📅</button>
         <button type="button" id="add-cat-btn" class="btn-sm">+ Category</button>
         <button type="button" id="open-settings-btn" class="btn-icon" title="Settings" aria-label="Settings">⚙</button>
       </div>
@@ -912,16 +1029,54 @@
           </div>
         </div>
         <div class="field">
-          <label class="checkbox-row">
-            <input type="checkbox" id="task-daily" />
-            <span>Daily Repeatable (resets &amp; returns to original category each day)</span>
-          </label>
+          <label for="task-repeat">Repeat Schedule</label>
+          <select id="task-repeat">
+            <option value="none">Does not repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekdays">Weekdays (Mon–Fri)</option>
+            <option value="weekly">Weekly (same day each week)</option>
+            <option value="custom">Custom days</option>
+          </select>
+          <div class="weekday-picker" id="weekday-picker" style="display:none;">
+            <button type="button" class="weekday-pill" data-day="1">Mon</button>
+            <button type="button" class="weekday-pill" data-day="2">Tue</button>
+            <button type="button" class="weekday-pill" data-day="3">Wed</button>
+            <button type="button" class="weekday-pill" data-day="4">Thu</button>
+            <button type="button" class="weekday-pill" data-day="5">Fri</button>
+            <button type="button" class="weekday-pill" data-day="6">Sat</button>
+            <button type="button" class="weekday-pill" data-day="0">Sun</button>
+          </div>
         </div>
         <div class="btn-row" style="justify-content: flex-end; margin-top: 18px;">
           <button type="button" data-close="task-modal">Cancel</button>
           <button type="submit" class="btn-primary">Save Task</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Calendar Modal -->
+  <div class="modal-backdrop" id="calendar-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Upcoming Schedule</h2>
+        <button type="button" class="btn-icon" data-close="calendar-modal">✕</button>
+      </div>
+      <div class="cal-nav">
+        <button type="button" class="btn-icon btn-sm" id="cal-prev-btn">‹</button>
+        <span class="cal-month-label" id="cal-month-label"></span>
+        <button type="button" class="btn-icon btn-sm" id="cal-next-btn">›</button>
+      </div>
+      <div class="cal-weekdays">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <hr class="section-divider" />
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong id="cal-selected-label" style="color:var(--accent);font-size:0.95rem;"></strong>
+        <button type="button" class="btn-sm btn-primary" id="cal-add-task-btn">+ Add Task</button>
+      </div>
+      <div class="cal-task-list" id="cal-task-list"></div>
     </div>
   </div>
 
@@ -986,12 +1141,16 @@
         <label for="overlay-slider">Overlay Darkness: <span id="overlay-value">12%</span></label>
         <input type="range" id="overlay-slider" min="0" max="85" value="12" style="width:100%;" />
       </div>
+      <div class="field">
+        <label for="card-opacity-slider">Card Opacity: <span id="card-opacity-value">78%</span></label>
+        <input type="range" id="card-opacity-slider" min="25" max="100" value="78" style="width:100%;" />
+      </div>
 
       <hr class="section-divider" />
 
       <div class="settings-group-title">Daily Reset</div>
       <div class="btn-row" style="margin-bottom: 8px;">
-        <button type="button" id="manual-reset-btn" class="btn-primary">Start New Day (Reset Daily Tasks)</button>
+        <button type="button" id="manual-reset-btn" class="btn-primary">Start New Day (Reset Repeating Tasks)</button>
       </div>
       <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom: 6px;">
         Last reset date: <strong id="last-reset-label"></strong>
@@ -1033,6 +1192,7 @@
     const BG_STORAGE_KEY = 'orbit_tasks_bg_selection_v1';
     const BG_CUSTOM_KEY = 'orbit_tasks_custom_bg_v1';
     const OVERLAY_STORAGE_KEY = 'orbit_tasks_overlay_v1';
+    const CARD_OPACITY_KEY = 'orbit_tasks_card_opacity_v1';
     const THEME_STORAGE_KEY = 'orbit_tasks_theme_v1';
     const COLLAPSED_STORAGE_KEY = 'orbit_tasks_collapsed_v1';
     const COMPLETED_CAT_ID = '__completed__';
@@ -1056,19 +1216,13 @@
       '📞', '🛠️', '🌱', '🎵', '⭐', '📌'
     ];
 
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
     function svgUri(svg) {
       return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}")`;
     }
 
     const BG_PRESETS = [
-      /* 5 Uploaded Space JPGs (upload these files next to index.html on GitHub) */
-      { id: 'img-pastel-waves', cat: 'space', tone: 'dark', label: 'Pastel Waves', url: 'url("1000035694.jpg")' },
-      { id: 'img-retro-orbit', cat: 'space', tone: 'dark', label: 'Retro Orbit', url: 'url("1000035693.jpg")' },
-      { id: 'img-cyan-nebula', cat: 'space', tone: 'dark', label: 'Cyan Nebula', url: 'url("1000035692.jpg")' },
-      { id: 'img-crescent-planets', cat: 'space', tone: 'dark', label: 'Crescent Planets', url: 'url("1000035691.jpg")' },
-      { id: 'img-rose-nebula', cat: 'space', tone: 'dark', label: 'Rose Nebula', url: 'url("1000035690.jpg")' },
-
-      /* Crisp Zero-Blur Space SVGs */
       {
         id: 'svg-planet-horizon', cat: 'space', tone: 'dark', label: 'Planet Horizon',
         url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090d1a"/><stop offset="65%" stop-color="#172440"/><stop offset="100%" stop-color="#2a3f66"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="140" cy="180" r="2" fill="#fff"/><circle cx="660" cy="140" r="2.5" fill="#fff"/><circle cx="420" cy="260" r="1.5" fill="#cbd5e1"/><circle cx="260" cy="390" r="2" fill="#fde68a"/><circle cx="580" cy="340" r="1.8" fill="#fff"/><circle cx="400" cy="1180" r="460" fill="#1e3a5f" stroke="#7dd3fc" stroke-width="3"/><circle cx="400" cy="720" r="12" fill="#f6b87e"/></svg>`)
@@ -1093,8 +1247,6 @@
         id: 'svg-asteroid-belt', cat: 'space', tone: 'dark', label: 'Asteroid Belt',
         url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#090d16"/><ellipse cx="400" cy="600" rx="460" ry="180" transform="rotate(-24 400 600)" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="10 14"/><polygon points="180,320 210,305 230,335 200,360 170,345" fill="#475569"/><polygon points="590,260 630,245 645,280 610,295" fill="#64748b"/><polygon points="240,860 285,840 305,880 265,910" fill="#475569"/><polygon points="560,780 595,765 615,800 580,820" fill="#64748b"/></svg>`)
       },
-
-      /* White (4 presets) */
       {
         id: 'svg-clean-white', cat: 'white', tone: 'light', label: 'Clean White',
         url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#f8fafc"/></svg>`)
@@ -1111,8 +1263,6 @@
         id: 'svg-arctic-frost', cat: 'white', tone: 'light', label: 'Arctic Frost',
         url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0f9ff"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="660" cy="200" r="220" fill="#bae6fd" fill-opacity="0.35"/><circle cx="140" cy="980" r="260" fill="#cbd5e1" fill-opacity="0.35"/></svg>`)
       },
-
-      /* Soft (4 presets) */
       {
         id: 'svg-warm-peach', cat: 'soft', tone: 'light', label: 'Warm Peach',
         url: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffedd5"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="640" cy="220" r="180" fill="#fdba74" fill-opacity="0.35"/></svg>`)
@@ -1133,22 +1283,78 @@
 
     function getTodayDateString() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
+      return formatDateYMD(now);
+    }
+
+    function formatDateYMD(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
 
+    function parseDateYMD(str) {
+      if (!str) return null;
+      const parts = str.split('-').map(Number);
+      if (parts.length !== 3) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function addDaysYMD(dateStr, days) {
+      const dt = parseDateYMD(dateStr) || new Date();
+      dt.setDate(dt.getDate() + days);
+      return formatDateYMD(dt);
+    }
+
     function formatDisplayDate(dateStr) {
-      if (!dateStr) return '';
-      const parts = dateStr.split('-').map(Number);
-      if (parts.length !== 3) return dateStr;
-      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const dt = parseDateYMD(dateStr);
+      if (!dt) return dateStr || '';
       return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     }
 
     function uid(prefix = 'id') {
       return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getRepeatMode(task) {
+      if (task.repeat) return task.repeat;
+      if (task.repeatDaily || task.daily) return 'daily';
+      return 'none';
+    }
+
+    function getRepeatLabel(task) {
+      const mode = getRepeatMode(task);
+      if (mode === 'daily') return 'Daily';
+      if (mode === 'weekdays') return 'Mon–Fri';
+      if (mode === 'weekly') return 'Weekly';
+      if (mode === 'custom') {
+        const days = Array.isArray(task.repeatDays) ? task.repeatDays : [];
+        return days.length ? days.map(d => DAY_NAMES[d]).join(', ') : 'Custom';
+      }
+      return '';
+    }
+
+    function isTaskDueOnDate(task, targetDateStr) {
+      const mode = getRepeatMode(task);
+      if (task.date === targetDateStr) return true;
+      if (mode === 'none') return false;
+
+      const targetDt = parseDateYMD(targetDateStr);
+      if (!targetDt) return false;
+      const dayOfWeek = targetDt.getDay();
+
+      if (task.date && targetDateStr < task.date) return false;
+      if (mode === 'daily') return true;
+      if (mode === 'weekdays') return dayOfWeek >= 1 && dayOfWeek <= 5;
+      if (mode === 'weekly') {
+        const baseDt = parseDateYMD(task.date);
+        return baseDt ? baseDt.getDay() === dayOfWeek : false;
+      }
+      if (mode === 'custom') {
+        const days = Array.isArray(task.repeatDays) ? task.repeatDays : [];
+        return days.includes(dayOfWeek);
+      }
+      return false;
     }
 
     function createDefaultState() {
@@ -1169,7 +1375,11 @@
             originalCategoryId: 'morning',
             date: today,
             time: '07:30',
+            repeat: 'daily',
+            repeatDays: [],
             repeatDaily: true,
+            streak: 0,
+            lastCompletedDate: null,
             completed: false,
             steps: [
               { id: uid('step'), title: 'Glass of water', completed: false },
@@ -1183,7 +1393,11 @@
             originalCategoryId: 'work',
             date: today,
             time: '09:00',
+            repeat: 'weekdays',
+            repeatDays: [1, 2, 3, 4, 5],
             repeatDaily: true,
+            streak: 0,
+            lastCompletedDate: null,
             completed: false,
             steps: []
           },
@@ -1194,7 +1408,11 @@
             originalCategoryId: 'evening',
             date: today,
             time: '21:00',
+            repeat: 'daily',
+            repeatDays: [],
             repeatDaily: true,
+            streak: 0,
+            lastCompletedDate: null,
             completed: false,
             steps: []
           }
@@ -1209,6 +1427,8 @@
     let currentBgTab = 'all';
     let selectedBgId = 'svg-planet-horizon';
     let selectedIcon = '📌';
+    let calViewDate = new Date();
+    let calSelectedDate = getTodayDateString();
 
     function loadCollapsed() {
       try {
@@ -1225,6 +1445,14 @@
       } catch (e) {}
     }
 
+    function normalizeTask(t) {
+      if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
+      if (!t.repeat) t.repeat = (t.repeatDaily || t.daily) ? 'daily' : 'none';
+      if (!Array.isArray(t.repeatDays)) t.repeatDays = [];
+      if (typeof t.streak !== 'number') t.streak = 0;
+      if (!t.lastCompletedDate) t.lastCompletedDate = null;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1233,9 +1461,7 @@
         if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.tasks)) {
           return createDefaultState();
         }
-        parsed.tasks.forEach(t => {
-          if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
-        });
+        parsed.tasks.forEach(normalizeTask);
         parsed.categories.forEach(c => {
           if (!c.icon) c.icon = '📌';
         });
@@ -1296,9 +1522,24 @@
       renderThemes();
     }
 
+    /* Card opacity & overlay */
+    function applyCardOpacity(val) {
+      const num = Math.max(25, Math.min(100, Number(val) || 78));
+      document.documentElement.style.setProperty('--card-alpha', (num / 100).toFixed(2));
+      document.getElementById('card-opacity-value').textContent = `${num}%`;
+      document.getElementById('card-opacity-slider').value = num;
+    }
+
+    function applyOverlay(val) {
+      const num = Math.max(0, Math.min(85, Number(val) || 0));
+      document.getElementById('bg-overlay').style.background = `rgba(0, 0, 0, ${num / 100})`;
+      document.getElementById('overlay-value').textContent = `${num}%`;
+      document.getElementById('overlay-slider').value = num;
+    }
+
     /* Background gallery & upload */
     function applyBgPreset(presetId) {
-      const preset = BG_PRESETS.find(p => p.id === presetId) || BG_PRESETS.find(p => p.id === 'svg-planet-horizon');
+      const preset = BG_PRESETS.find(p => p.id === presetId) || BG_PRESETS[0];
       selectedBgId = preset.id;
       document.getElementById('bg-layer').style.backgroundImage = preset.url;
       document.documentElement.setAttribute('data-bg-tone', preset.tone || 'dark');
@@ -1326,13 +1567,6 @@
       renderBgGallery();
     }
 
-    function applyOverlay(val) {
-      const num = Math.max(0, Math.min(85, Number(val) || 0));
-      document.getElementById('bg-overlay').style.background = `rgba(0, 0, 0, ${num / 100})`;
-      document.getElementById('overlay-value').textContent = `${num}%`;
-      document.getElementById('overlay-slider').value = num;
-    }
-
     function renderBgGallery() {
       const gallery = document.getElementById('bg-gallery');
       gallery.innerHTML = '';
@@ -1356,6 +1590,8 @@
         applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'sunrise');
         const savedOverlay = localStorage.getItem(OVERLAY_STORAGE_KEY);
         applyOverlay(savedOverlay !== null ? savedOverlay : 12);
+        const savedCardOpacity = localStorage.getItem(CARD_OPACITY_KEY);
+        applyCardOpacity(savedCardOpacity !== null ? savedCardOpacity : 78);
         const savedBgId = localStorage.getItem(BG_STORAGE_KEY);
         const savedCustom = localStorage.getItem(BG_CUSTOM_KEY);
         if (savedBgId === 'custom' && savedCustom) {
@@ -1395,13 +1631,14 @@
       });
     }
 
-    /* Daily Reset */
+    /* Daily Reset with Flexible Repeat Options */
     function resetDailyTasks(isManual = false) {
       const today = getTodayDateString();
       if (!isManual && state.lastResetDate === today) return false;
 
       state.tasks.forEach(task => {
-        if (task.repeatDaily || task.daily) {
+        const mode = getRepeatMode(task);
+        if (mode !== 'none' && isTaskDueOnDate(task, today)) {
           task.completed = false;
           task.date = today;
           if (task.originalCategoryId && state.categories.some(c => c.id === task.originalCategoryId)) {
@@ -1433,12 +1670,14 @@
       const steps = Array.isArray(task.steps) ? task.steps : [];
       const stepsDone = steps.filter(s => s.completed).length;
       const isExpanded = expandedTasks.has(task.id);
+      const repeatLabel = getRepeatLabel(task);
 
       const badgesHtml = [
         showOriginBadge ? `<span class="badge origin">${escapeHtml(getCategoryName(task.originalCategoryId || task.categoryId))}</span>` : '',
         task.date ? `<span class="badge">${escapeHtml(formatDisplayDate(task.date))}</span>` : '',
         task.time ? `<span class="badge time">${escapeHtml(task.time)}</span>` : '',
-        (task.repeatDaily || task.daily) ? `<span class="badge daily">Daily</span>` : '',
+        repeatLabel ? `<span class="badge daily">${escapeHtml(repeatLabel)}</span>` : '',
+        (task.streak && task.streak > 0) ? `<span class="badge streak">🔥 ${task.streak}d</span>` : '',
         steps.length ? `<span class="badge">${stepsDone}/${steps.length} steps</span>` : ''
       ].join('');
 
@@ -1450,6 +1689,7 @@
             ${badgesHtml ? `<div class="badges">${badgesHtml}</div>` : ''}
           </div>
           <div class="task-actions">
+            ${!task.completed ? `<button type="button" class="btn-icon btn-sm" title="Snooze to tomorrow">→</button>` : ''}
             <button type="button" class="btn-icon btn-sm" title="Sub-steps">${isExpanded ? '▾' : '▸'}</button>
             <button type="button" class="btn-icon btn-sm" title="Edit">✎</button>
             <button type="button" class="btn-icon btn-sm btn-danger" title="Delete">✕</button>
@@ -1458,11 +1698,21 @@
       `;
 
       item.querySelector('.task-check').addEventListener('click', () => {
+        const today = getTodayDateString();
+        const mode = getRepeatMode(task);
         if (!task.completed) {
           if (!task.originalCategoryId) task.originalCategoryId = task.categoryId;
           task.completed = true;
+          if (mode !== 'none' && task.lastCompletedDate !== today) {
+            task.streak = (task.streak || 0) + 1;
+            task.lastCompletedDate = today;
+          }
         } else {
           task.completed = false;
+          if (mode !== 'none' && task.lastCompletedDate === today && task.streak > 0) {
+            task.streak -= 1;
+            task.lastCompletedDate = null;
+          }
           if (task.originalCategoryId && state.categories.some(c => c.id === task.originalCategoryId)) {
             task.categoryId = task.originalCategoryId;
           }
@@ -1471,14 +1721,24 @@
         render();
       });
 
-      const [stepToggleBtn, editTaskBtn, delTaskBtn] = item.querySelectorAll('.task-actions button');
-      stepToggleBtn.addEventListener('click', () => {
+      const actionButtons = item.querySelectorAll('.task-actions button');
+      let idx = 0;
+      if (!task.completed) {
+        actionButtons[idx++].addEventListener('click', () => {
+          const base = task.date || getTodayDateString();
+          task.date = addDaysYMD(base, 1);
+          saveState();
+          render();
+          showToast(`Snoozed to ${formatDisplayDate(task.date)}`);
+        });
+      }
+      actionButtons[idx++].addEventListener('click', () => {
         if (expandedTasks.has(task.id)) expandedTasks.delete(task.id);
         else expandedTasks.add(task.id);
         render();
       });
-      editTaskBtn.addEventListener('click', () => openTaskModal(task.id));
-      delTaskBtn.addEventListener('click', () => {
+      actionButtons[idx++].addEventListener('click', () => openTaskModal(task.id));
+      actionButtons[idx].addEventListener('click', () => {
         state.tasks = state.tasks.filter(t => t.id !== task.id);
         saveState();
         render();
@@ -1649,6 +1909,77 @@
       container.appendChild(compCard);
     }
 
+    /* Calendar View */
+    function renderCalendar() {
+      const year = calViewDate.getFullYear();
+      const month = calViewDate.getMonth();
+      const todayStr = getTodayDateString();
+      document.getElementById('cal-month-label').textContent = calViewDate.toLocaleDateString(undefined, {
+        month: 'long', year: 'numeric'
+      });
+
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-day empty';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = formatDateYMD(new Date(year, month, day));
+        const hasTasks = state.tasks.some(t => isTaskDueOnDate(t, dateStr));
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `cal-day${dateStr === todayStr ? ' today' : ''}${dateStr === calSelectedDate ? ' selected' : ''}`;
+        cell.innerHTML = `<span>${day}</span>${hasTasks ? '<span class="cal-dot"></span>' : ''}`;
+        cell.addEventListener('click', () => {
+          calSelectedDate = dateStr;
+          renderCalendar();
+        });
+        grid.appendChild(cell);
+      }
+
+      document.getElementById('cal-selected-label').textContent = formatDisplayDate(calSelectedDate);
+      const list = document.getElementById('cal-task-list');
+      list.innerHTML = '';
+      const dayTasks = state.tasks
+        .filter(t => isTaskDueOnDate(t, calSelectedDate))
+        .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+      if (dayTasks.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.style.padding = '10px';
+        empty.textContent = 'No tasks scheduled for this day.';
+        list.appendChild(empty);
+      } else {
+        dayTasks.forEach(t => {
+          const row = document.createElement('div');
+          row.className = 'cal-task-row';
+          const repeatLbl = getRepeatLabel(t);
+          row.innerHTML = `
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:600;word-break:break-word;">${escapeHtml(t.title)}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">
+                ${escapeHtml(getCategoryName(t.originalCategoryId || t.categoryId))}${t.time ? ' • ' + escapeHtml(t.time) : ''}${repeatLbl ? ' • ' + escapeHtml(repeatLbl) : ''}
+              </div>
+            </div>
+            <button type="button" class="btn-icon btn-sm" title="Edit task">✎</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            closeModal('calendar-modal');
+            openTaskModal(t.id);
+          });
+          list.appendChild(row);
+        });
+      }
+    }
+
     function moveCategory(index, delta) {
       const target = index + delta;
       if (target < 0 || target >= state.categories.length) return;
@@ -1705,7 +2036,16 @@
       setTimeout(() => document.getElementById('edit-cat-name').focus(), 40);
     }
 
-    function openTaskModal(taskId = null, defaultCatId = null) {
+    function syncWeekdayPicker(mode, days = []) {
+      const picker = document.getElementById('weekday-picker');
+      picker.style.display = mode === 'custom' ? 'flex' : 'none';
+      picker.querySelectorAll('.weekday-pill').forEach(btn => {
+        const d = Number(btn.getAttribute('data-day'));
+        btn.classList.toggle('active', days.includes(d));
+      });
+    }
+
+    function openTaskModal(taskId = null, defaultCatId = null, defaultDate = null) {
       const select = document.getElementById('task-category');
       select.innerHTML = state.categories
         .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`)
@@ -1719,21 +2059,24 @@
       if (taskId) {
         const task = state.tasks.find(t => t.id === taskId);
         if (!task) return;
+        const mode = getRepeatMode(task);
         document.getElementById('task-modal-title').textContent = 'Edit Task';
         document.getElementById('task-id').value = task.id;
         document.getElementById('task-title').value = task.title || '';
         document.getElementById('task-category').value = task.originalCategoryId || task.categoryId;
         document.getElementById('task-date').value = task.date || getTodayDateString();
         document.getElementById('task-time').value = task.time || '';
-        document.getElementById('task-daily').checked = !!(task.repeatDaily || task.daily);
+        document.getElementById('task-repeat').value = mode;
+        syncWeekdayPicker(mode, Array.isArray(task.repeatDays) ? task.repeatDays : []);
       } else {
         document.getElementById('task-modal-title').textContent = 'New Task';
         document.getElementById('task-id').value = '';
         document.getElementById('task-title').value = '';
         document.getElementById('task-category').value = defaultCatId || state.categories[0].id;
-        document.getElementById('task-date').value = getTodayDateString();
+        document.getElementById('task-date').value = defaultDate || getTodayDateString();
         document.getElementById('task-time').value = '';
-        document.getElementById('task-daily').checked = false;
+        document.getElementById('task-repeat').value = 'none';
+        syncWeekdayPicker('none', []);
       }
       openModal('task-modal');
       setTimeout(() => document.getElementById('task-title').focus(), 40);
@@ -1744,9 +2087,7 @@
         showToast('Invalid backup format.');
         return false;
       }
-      parsed.tasks.forEach(t => {
-        if (!t.originalCategoryId) t.originalCategoryId = t.categoryId;
-      });
+      parsed.tasks.forEach(normalizeTask);
       parsed.categories.forEach(c => {
         if (!c.icon) c.icon = '📌';
       });
@@ -1790,7 +2131,33 @@
         renderBgGallery();
         openModal('settings-modal');
       });
+      document.getElementById('open-calendar-btn').addEventListener('click', () => {
+        calSelectedDate = getTodayDateString();
+        calViewDate = new Date();
+        renderCalendar();
+        openModal('calendar-modal');
+      });
+      document.getElementById('cal-prev-btn').addEventListener('click', () => {
+        calViewDate.setMonth(calViewDate.getMonth() - 1);
+        renderCalendar();
+      });
+      document.getElementById('cal-next-btn').addEventListener('click', () => {
+        calViewDate.setMonth(calViewDate.getMonth() + 1);
+        renderCalendar();
+      });
+      document.getElementById('cal-add-task-btn').addEventListener('click', () => {
+        closeModal('calendar-modal');
+        openTaskModal(null, null, calSelectedDate);
+      });
+
       document.getElementById('add-cat-btn').addEventListener('click', () => openCategoryModal(null));
+
+      document.getElementById('task-repeat').addEventListener('change', e => {
+        syncWeekdayPicker(e.target.value, []);
+      });
+      document.querySelectorAll('#weekday-picker .weekday-pill').forEach(btn => {
+        btn.addEventListener('click', () => btn.classList.toggle('active'));
+      });
 
       document.getElementById('task-form').addEventListener('submit', e => {
         e.preventDefault();
@@ -1799,7 +2166,11 @@
         const categoryId = document.getElementById('task-category').value;
         const date = document.getElementById('task-date').value;
         const time = document.getElementById('task-time').value;
-        const repeatDaily = document.getElementById('task-daily').checked;
+        const repeat = document.getElementById('task-repeat').value;
+        const repeatDays = repeat === 'custom'
+          ? Array.from(document.querySelectorAll('#weekday-picker .weekday-pill.active')).map(b => Number(b.getAttribute('data-day')))
+          : (repeat === 'weekdays' ? [1, 2, 3, 4, 5] : []);
+        const repeatDaily = repeat !== 'none';
         if (!title) return;
 
         if (id) {
@@ -1810,6 +2181,8 @@
             task.originalCategoryId = categoryId;
             task.date = date;
             task.time = time;
+            task.repeat = repeat;
+            task.repeatDays = repeatDays;
             task.repeatDaily = repeatDaily;
           }
         } else {
@@ -1820,7 +2193,11 @@
             originalCategoryId: categoryId,
             date,
             time,
+            repeat,
+            repeatDays,
             repeatDaily,
+            streak: 0,
+            lastCompletedDate: null,
             completed: false,
             steps: []
           });
@@ -1901,9 +2278,15 @@
         try { localStorage.setItem(OVERLAY_STORAGE_KEY, val); } catch (err) {}
       });
 
+      document.getElementById('card-opacity-slider').addEventListener('input', e => {
+        const val = e.target.value;
+        applyCardOpacity(val);
+        try { localStorage.setItem(CARD_OPACITY_KEY, val); } catch (err) {}
+      });
+
       document.getElementById('manual-reset-btn').addEventListener('click', () => {
         resetDailyTasks(true);
-        showToast('Daily tasks reset & moved back!');
+        showToast('Repeating tasks reset for today!');
       });
 
       document.getElementById('notifications-toggle').addEventListener('change', async e => {

@@ -1500,4 +1500,769 @@
 
         const stepsWrap = document.createElement('div');
         stepsWrap.className = 'steps-container';
-        
+        steps.forEach(step => {
+          const sRow = document.createElement('div');
+          sRow.className = `step-row${step.completed ? ' completed' : ''}`;
+          sRow.innerHTML = `
+            <button type="button" class="step-check">${step.completed ? '✓' : ''}</button>
+            <span class="step-title">${escapeHtml(step.title)}</span>
+            <button type="button" class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>
+          `;
+          sRow.querySelector('.step-check').addEventListener('click', () => { step.completed = !step.completed; saveState(); render(); });
+          sRow.querySelector('.btn-danger').addEventListener('click', () => { task.steps = task.steps.filter(s => s.id !== step.id); saveState(); render(); });
+          stepsWrap.appendChild(sRow);
+        });
+        const form = document.createElement('form');
+        form.className = 'add-step-form';
+        form.innerHTML = `<input type="text" placeholder="Add sub-step..." style="padding:6px 10px;font-size:0.82rem;" required /><button type="submit" class="btn-sm btn-primary">Add</button>`;
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const val = form.querySelector('input').value.trim();
+          if (!val) return;
+          if (!Array.isArray(task.steps)) task.steps = [];
+          task.steps.push({ id: uid('step'), title: val, completed: false });
+          saveState(); render();
+        });
+        stepsWrap.appendChild(form);
+        item.appendChild(stepsWrap);
+      }
+      return item;
+    }
+
+    function reorderCategories(fromIdx, toIdx) {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      const [moved] = state.categories.splice(fromIdx, 1);
+      state.categories.splice(toIdx, 0, moved);
+      saveState(); render();
+    }
+
+    function render() {
+      const now = new Date();
+      document.getElementById('header-date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('last-reset-label').textContent = state.lastResetDate || getTodayDateString();
+      document.getElementById('notifications-toggle').checked = !!state.notificationsEnabled;
+
+      renderWeekStrip();
+
+      const totalTasks = state.tasks.length;
+      const doneTasks = state.tasks.filter(t => t.completed).length;
+      document.getElementById('progress-text').textContent = `${doneTasks} / ${totalTasks} completed`;
+      document.getElementById('progress-fill').style.width = totalTasks ? `${Math.round((doneTasks / totalTasks) * 100)}%` : '0%';
+
+      const overdueTasks = state.tasks.filter(isTaskOverdue);
+      document.getElementById('overdue-bar').classList.toggle('show', overdueTasks.length > 0 && !weekFilterDate);
+      document.getElementById('overdue-text').textContent = `${overdueTasks.length} overdue ${overdueTasks.length === 1 ? 'task' : 'tasks'}`;
+
+      const container = document.getElementById('categories-container');
+      container.innerHTML = '';
+
+      state.categories.forEach((cat, idx) => {
+        const catTasks = state.tasks
+          .filter(t => !t.completed && t.categoryId === cat.id && (!weekFilterDate || isTaskDueOnDate(t, weekFilterDate)))
+          .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.title || '').localeCompare(b.title || ''));
+
+        const isCollapsed = collapsedCategories.has(cat.id);
+        const card = document.createElement('section');
+        card.className = `category-card${isCollapsed ? ' collapsed' : ''}`;
+        card.dataset.catIndex = idx;
+        card.draggable = true;
+
+        card.addEventListener('dragstart', e => { draggedCatIndex = idx; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+        card.addEventListener('dragend', () => { draggedCatIndex = null; document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over')); });
+        card.addEventListener('dragover', e => { e.preventDefault(); if (draggedCatIndex !== null && draggedCatIndex !== idx) card.classList.add('drag-over'); });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drag-over'); reorderCategories(draggedCatIndex, idx); });
+
+        const header = document.createElement('div');
+        header.className = 'category-header';
+        header.innerHTML = `
+          <span class="drag-handle" title="Drag to reorder">⠿</span>
+          <div class="category-title-group" title="Click to collapse/expand">
+            <span class="collapse-chevron">${isCollapsed ? '▸' : '▾'}</span>
+            <span class="category-icon">${escapeHtml(cat.icon || '📌')}</span>
+            <span class="category-title">${escapeHtml(cat.name)}</span>
+            <span class="category-count">${catTasks.length}</span>
+          </div>
+          <div class="category-controls">
+            <button type="button" class="btn-icon btn-sm" title="Edit category">✎</button>
+            <button type="button" class="btn-icon btn-sm" title="Add task">+</button>
+          </div>
+        `;
+
+        const handle = header.querySelector('.drag-handle');
+        handle.addEventListener('touchstart', () => { draggedCatIndex = idx; card.classList.add('dragging'); }, { passive: true });
+        handle.addEventListener('touchmove', e => {
+          if (draggedCatIndex === null) return;
+          const touch = e.touches[0];
+          const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.category-card[data-cat-index]');
+          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('drag-over'));
+          if (target && Number(target.dataset.catIndex) !== draggedCatIndex) target.classList.add('drag-over');
+        }, { passive: true });
+        handle.addEventListener('touchend', e => {
+          const touch = e.changedTouches[0];
+          const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.category-card[data-cat-index]');
+          const toIdx = target ? Number(target.dataset.catIndex) : null;
+          document.querySelectorAll('.category-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
+          reorderCategories(draggedCatIndex, toIdx);
+          draggedCatIndex = null;
+        });
+
+        header.querySelector('.category-title-group').addEventListener('click', () => {
+          if (collapsedCategories.has(cat.id)) collapsedCategories.delete(cat.id);
+          else collapsedCategories.add(cat.id);
+          saveCollapsed(); render();
+        });
+
+        const [editBtn, addBtn] = header.querySelectorAll('.category-controls button');
+        editBtn.addEventListener('click', () => openCategoryModal(cat.id));
+        addBtn.addEventListener('click', () => openTaskModal(null, cat.id, weekFilterDate));
+        card.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'task-list';
+        if (catTasks.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = weekFilterDate ? 'No tasks scheduled for this day.' : 'No active tasks here.';
+          list.appendChild(empty);
+        } else {
+          catTasks.forEach(task => list.appendChild(buildTaskElement(task, false)));
+        }
+        card.appendChild(list);
+        container.appendChild(card);
+      });
+
+      const completedTasks = state.tasks.filter(t => t.completed).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      const isCompCollapsed = collapsedCategories.has(COMPLETED_CAT_ID);
+      const compCard = document.createElement('section');
+      compCard.className = `category-card completed-card${isCompCollapsed ? ' collapsed' : ''}`;
+      const compHeader = document.createElement('div');
+      compHeader.className = 'category-header';
+      compHeader.innerHTML = `
+        <div class="category-title-group" title="Click to collapse/expand">
+          <span class="collapse-chevron">${isCompCollapsed ? '▸' : '▾'}</span>
+          <span class="category-icon">✅</span>
+          <span class="category-title">Completed</span>
+          <span class="category-count">${completedTasks.length}</span>
+        </div>
+      `;
+      compHeader.querySelector('.category-title-group').addEventListener('click', () => {
+        if (collapsedCategories.has(COMPLETED_CAT_ID)) collapsedCategories.delete(COMPLETED_CAT_ID);
+        else collapsedCategories.add(COMPLETED_CAT_ID);
+        saveCollapsed(); render();
+      });
+      compCard.appendChild(compHeader);
+      const compList = document.createElement('div');
+      compList.className = 'task-list';
+      if (completedTasks.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Completed tasks will appear here.';
+        compList.appendChild(empty);
+      } else {
+        completedTasks.forEach(task => compList.appendChild(buildTaskElement(task, true)));
+      }
+      compCard.appendChild(compList);
+      container.appendChild(compCard);
+    }
+
+    /* Notes View */
+    function renderNotes() {
+      const container = document.getElementById('notes-container');
+      container.innerHTML = '';
+      if (!state.notes.length) {
+        container.innerHTML = '<div class="note-card empty-state">No notes or lists yet. Tap <strong>+ New Note / List</strong> to create one.</div>';
+        return;
+      }
+      state.notes.forEach(note => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        const header = document.createElement('div');
+        header.className = 'note-card-header';
+        header.innerHTML = `<span class="note-title">${note.type === 'list' ? '☑ ' : '📝 '}${escapeHtml(note.title)}</span><button type="button" class="btn-icon btn-sm" title="Edit">✎</button>`;
+        header.querySelector('button').addEventListener('click', () => openNoteModal(note.id));
+        card.appendChild(header);
+        if (note.type === 'list') {
+          const itemsWrap = document.createElement('div');
+          itemsWrap.className = 'note-list-items';
+          (Array.isArray(note.items) ? note.items : []).forEach(it => {
+            const row = document.createElement('div');
+            row.className = `step-row${it.done ? ' completed' : ''}`;
+            row.innerHTML = `<button type="button" class="step-check">${it.done ? '✓' : ''}</button><span class="step-title">${escapeHtml(it.text)}</span><button type="button" class="btn-icon btn-sm btn-danger" style="min-width:24px;min-height:24px;padding:2px 6px;">✕</button>`;
+            row.querySelector('.step-check').addEventListener('click', () => { it.done = !it.done; saveState(); renderNotes(); });
+            row.querySelector('.btn-danger').addEventListener('click', () => { note.items = note.items.filter(x => x.id !== it.id); saveState(); renderNotes(); });
+            itemsWrap.appendChild(row);
+          });
+          card.appendChild(itemsWrap);
+          const addForm = document.createElement('form');
+          addForm.className = 'add-step-form';
+          addForm.innerHTML = `<input type="text" placeholder="Add item..." style="padding:7px 10px;font-size:0.84rem;" required /><button type="submit" class="btn-sm btn-primary">Add</button>`;
+          addForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const val = addForm.querySelector('input').value.trim();
+            if (!val) return;
+            if (!Array.isArray(note.items)) note.items = [];
+            note.items.push({ id: uid('ni'), text: val, done: false });
+            saveState(); renderNotes();
+          });
+          card.appendChild(addForm);
+        } else {
+          const body = document.createElement('div');
+          body.className = 'note-body';
+          body.innerHTML = note.body ? linkifyNotes(note.body) : '<span style="color:var(--text-muted);">Empty note</span>';
+          card.appendChild(body);
+        }
+        container.appendChild(card);
+      });
+    }
+
+    /* Rubbish Bin Day Tracker View */
+    function renderBins() {
+      const container = document.getElementById('bins-container');
+      const banner = document.getElementById('bin-banner');
+      container.innerHTML = '';
+      if (!state.bins.length) {
+        banner.textContent = 'No bins added yet.';
+        container.innerHTML = '<div class="tracker-card empty-state">Tap <strong>+ Add Bin</strong> to track your weekly or fortnightly pickups.</div>';
+        return;
+      }
+
+      const enriched = state.bins.map(bin => {
+        const nextDate = getNextBinDate(bin);
+        const days = diffDaysFromToday(nextDate);
+        return { bin, nextDate, days };
+      }).sort((a, b) => a.days - b.days);
+
+      const soonest = enriched[0].days;
+      const soonBins = enriched.filter(x => x.days === soonest).map(x => x.bin.name).join(' + ');
+      const whenText = soonest === 0 ? 'Today!' : soonest === 1 ? 'Tomorrow' : `in ${soonest} days (${formatDisplayDate(enriched[0].nextDate)})`;
+      banner.innerHTML = `Next pickup: <strong>${escapeHtml(soonBins)}</strong> — ${escapeHtml(whenText)}`;
+
+      enriched.forEach(({ bin, nextDate, days }) => {
+        const card = document.createElement('div');
+        card.className = 'tracker-card';
+        const isDone = bin.lastPutOut === nextDate;
+        const badgeCls = days === 0 ? 'urgent' : days === 1 ? 'warn' : 'good';
+        const badgeTxt = days === 0 ? 'Today!' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+
+        card.innerHTML = `
+          <div class="tracker-header">
+            <div class="tracker-title">
+              <span class="bin-swatch" style="background:${escapeHtml(bin.color || '#ef4444')};"></span>
+              <span>${escapeHtml(bin.name)}</span>
+            </div>
+            <button type="button" class="btn-icon btn-sm" title="Edit bin">✎</button>
+          </div>
+          <div class="badges" style="margin-bottom:8px;">
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+            <span class="badge">${escapeHtml(formatDisplayDate(nextDate))}</span>
+            <span class="badge daily">${bin.freq === 'fortnightly' ? 'Fortnightly' : 'Weekly'}</span>
+          </div>
+          ${bin.notes ? `<div class="tracker-notes" style="margin-bottom:8px;">${linkifyNotes(bin.notes)}</div>` : ''}
+          <label class="checkbox-row" style="font-size:0.84rem;color:var(--text-muted);">
+            <input type="checkbox" ${isDone ? 'checked' : ''} />
+            <span>Put out / collected for ${escapeHtml(formatDisplayDate(nextDate))}</span>
+          </label>
+        `;
+        card.querySelector('button').addEventListener('click', () => openBinModal(bin.id));
+        card.querySelector('input[type="checkbox"]').addEventListener('change', e => {
+          bin.lastPutOut = e.target.checked ? nextDate : null;
+          saveState(); renderBins();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    /* Car Rego & WoF Tracker View */
+    function expiryBadge(dateStr) {
+      if (!dateStr) return '<span class="badge">Not set</span>';
+      const d = diffDaysFromToday(dateStr);
+      if (d < 0) return `<span class="badge urgent">Expired ${Math.abs(d)}d ago</span>`;
+      if (d === 0) return '<span class="badge urgent">Due today!</span>';
+      if (d <= 7) return `<span class="badge urgent">${d}d left</span>`;
+      if (d <= 30) return `<span class="badge warn">${d}d left</span>`;
+      return `<span class="badge good">${d}d left</span>`;
+    }
+
+    function renderVehicles() {
+      const container = document.getElementById('vehicles-container');
+      container.innerHTML = '';
+      if (!state.vehicles.length) {
+        container.innerHTML = '<div class="tracker-card empty-state">Tap <strong>+ Add Vehicle</strong> to track your Rego, WoF &amp; service dates.</div>';
+        return;
+      }
+      state.vehicles.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'tracker-card';
+        card.innerHTML = `
+          <div class="tracker-header">
+            <div class="tracker-title">
+              <span>🚗 ${escapeHtml(v.name)}</span>
+              ${v.plate ? `<span class="plate-badge">${escapeHtml(v.plate.toUpperCase())}</span>` : ''}
+            </div>
+            <button type="button" class="btn-icon btn-sm" title="Edit vehicle">✎</button>
+          </div>
+          <div class="car-expiry-grid">
+            <div class="car-expiry-box">
+              <span class="car-expiry-label">Rego Expiry</span>
+              <span class="car-expiry-date">${v.regoDate ? escapeHtml(formatDisplayDate(v.regoDate)) : '—'}</span>
+              <div>${expiryBadge(v.regoDate)}</div>
+            </div>
+            <div class="car-expiry-box">
+              <span class="car-expiry-label">WoF Expiry</span>
+              <span class="car-expiry-date">${v.wofDate ? escapeHtml(formatDisplayDate(v.wofDate)) : '—'}</span>
+              <div>${expiryBadge(v.wofDate)}</div>
+            </div>
+          </div>
+          ${v.serviceDate ? `<div class="badges" style="margin-bottom:8px;"><span class="badge time">🔧 Service: ${escapeHtml(formatDisplayDate(v.serviceDate))}</span>${expiryBadge(v.serviceDate)}</div>` : ''}
+          ${v.notes ? `<div class="tracker-notes">${linkifyNotes(v.notes)}</div>` : ''}
+        `;
+        card.querySelector('button').addEventListener('click', () => openVehicleModal(v.id));
+        container.appendChild(card);
+      });
+    }
+
+    /* Modals */
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openNoteModal(noteId = null) {
+      const delBtn = document.getElementById('delete-note-btn');
+      confirmDeleteNote = false; delBtn.textContent = 'Delete';
+      if (noteId) {
+        const note = state.notes.find(n => n.id === noteId); if (!note) return;
+        document.getElementById('note-modal-title').textContent = 'Edit Note / List';
+        document.getElementById('note-id').value = note.id;
+        document.getElementById('note-title-input').value = note.title || '';
+        document.getElementById('note-type-select').value = note.type || 'list';
+        document.getElementById('note-body-input').value = note.body || '';
+        document.getElementById('note-body-field').style.display = note.type === 'note' ? 'block' : 'none';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('note-modal-title').textContent = 'New Note / List';
+        document.getElementById('note-id').value = '';
+        document.getElementById('note-title-input').value = '';
+        document.getElementById('note-type-select').value = 'list';
+        document.getElementById('note-body-input').value = '';
+        document.getElementById('note-body-field').style.display = 'none';
+        delBtn.style.display = 'none';
+      }
+      openModal('note-modal');
+    }
+
+    function openBinModal(binId = null) {
+      const delBtn = document.getElementById('delete-bin-btn');
+      confirmDeleteBin = false; delBtn.textContent = 'Delete Bin';
+      if (binId) {
+        const bin = state.bins.find(b => b.id === binId); if (!bin) return;
+        document.getElementById('bin-modal-title').textContent = 'Edit Bin';
+        document.getElementById('bin-id').value = bin.id;
+        document.getElementById('bin-name').value = bin.name || '';
+        document.getElementById('bin-color').value = bin.color || '#ef4444';
+        document.getElementById('bin-freq').value = bin.freq || 'weekly';
+        document.getElementById('bin-next-date').value = bin.nextDate || getTodayDateString();
+        document.getElementById('bin-notes').value = bin.notes || '';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('bin-modal-title').textContent = 'Add Bin';
+        document.getElementById('bin-id').value = '';
+        document.getElementById('bin-name').value = '';
+        document.getElementById('bin-color').value = '#ef4444';
+        document.getElementById('bin-freq').value = 'fortnightly';
+        document.getElementById('bin-next-date').value = getTodayDateString();
+        document.getElementById('bin-notes').value = '';
+        delBtn.style.display = 'none';
+      }
+      openModal('bin-modal');
+    }
+
+    function openVehicleModal(vehId = null) {
+      const delBtn = document.getElementById('delete-vehicle-btn');
+      confirmDeleteVehicle = false; delBtn.textContent = 'Delete Vehicle';
+      if (vehId) {
+        const v = state.vehicles.find(x => x.id === vehId); if (!v) return;
+        document.getElementById('vehicle-modal-title').textContent = 'Edit Vehicle';
+        document.getElementById('vehicle-id').value = v.id;
+        document.getElementById('vehicle-name').value = v.name || '';
+        document.getElementById('vehicle-plate').value = v.plate || '';
+        document.getElementById('vehicle-rego').value = v.regoDate || '';
+        document.getElementById('vehicle-wof').value = v.wofDate || '';
+        document.getElementById('vehicle-service').value = v.serviceDate || '';
+        document.getElementById('vehicle-notes').value = v.notes || '';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('vehicle-modal-title').textContent = 'Add Vehicle';
+        document.getElementById('vehicle-id').value = '';
+        document.getElementById('vehicle-name').value = '';
+        document.getElementById('vehicle-plate').value = '';
+        document.getElementById('vehicle-rego').value = '';
+        document.getElementById('vehicle-wof').value = '';
+        document.getElementById('vehicle-service').value = '';
+        document.getElementById('vehicle-notes').value = '';
+        delBtn.style.display = 'none';
+      }
+      openModal('vehicle-modal');
+    }
+
+    function renderCalendar() {
+      const year = calViewDate.getFullYear();
+      const month = calViewDate.getMonth();
+      const todayStr = getTodayDateString();
+      document.getElementById('cal-month-label').textContent = calViewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div'); empty.className = 'cal-day empty'; grid.appendChild(empty);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = formatDateYMD(new Date(year, month, day));
+        const hasTasks = state.tasks.some(t => isTaskDueOnDate(t, dateStr));
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `cal-day${dateStr === todayStr ? ' today' : ''}${dateStr === calSelectedDate ? ' selected' : ''}`;
+        cell.innerHTML = `<span>${day}</span>${hasTasks ? '<span class="cal-dot"></span>' : ''}`;
+        cell.addEventListener('click', () => { calSelectedDate = dateStr; renderCalendar(); });
+        grid.appendChild(cell);
+      }
+      document.getElementById('cal-selected-label').textContent = formatDisplayDate(calSelectedDate);
+      const list = document.getElementById('cal-task-list');
+      list.innerHTML = '';
+      const dayTasks = state.tasks.filter(t => isTaskDueOnDate(t, calSelectedDate)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+      if (dayTasks.length === 0) {
+        const empty = document.createElement('div'); empty.className = 'empty-state'; empty.style.padding = '10px';
+        empty.textContent = 'No tasks scheduled for this day.'; list.appendChild(empty);
+      } else {
+        dayTasks.forEach(t => {
+          const row = document.createElement('div'); row.className = 'cal-task-row';
+          const repeatLbl = getRepeatLabel(t);
+          row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-weight:600;word-break:break-word;">${escapeHtml(t.title)}</div><div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(getCategoryName(t.originalCategoryId || t.categoryId))}${t.time ? ' • ' + escapeHtml(t.time) : ''}${repeatLbl ? ' • ' + escapeHtml(repeatLbl) : ''}</div></div><button type="button" class="btn-icon btn-sm" title="Edit task">✎</button>`;
+          row.querySelector('button').addEventListener('click', () => { closeModal('calendar-modal'); openTaskModal(t.id); });
+          list.appendChild(row);
+        });
+      }
+    }
+
+    function renderIconGrid() {
+      const grid = document.getElementById('icon-grid');
+      grid.innerHTML = '';
+      CATEGORY_ICONS.forEach(emoji => {
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.className = `icon-choice${selectedIcon === emoji ? ' active' : ''}`; btn.textContent = emoji;
+        btn.addEventListener('click', () => { selectedIcon = emoji; renderIconGrid(); });
+        grid.appendChild(btn);
+      });
+    }
+
+    function openCategoryModal(catId = null) {
+      const delBtn = document.getElementById('delete-cat-btn');
+      if (catId) {
+        const cat = state.categories.find(c => c.id === catId); if (!cat) return;
+        document.getElementById('category-modal-title').textContent = 'Edit Category';
+        document.getElementById('edit-cat-id').value = cat.id;
+        document.getElementById('edit-cat-name').value = cat.name;
+        selectedIcon = cat.icon || '📌'; delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('category-modal-title').textContent = 'New Category';
+        document.getElementById('edit-cat-id').value = '';
+        document.getElementById('edit-cat-name').value = '';
+        selectedIcon = '📌'; delBtn.style.display = 'none';
+      }
+      renderIconGrid(); openModal('category-modal');
+    }
+
+    function syncWeekdayPicker(mode, days = []) {
+      const picker = document.getElementById('weekday-picker');
+      picker.style.display = mode === 'custom' ? 'flex' : 'none';
+      picker.querySelectorAll('.weekday-pill').forEach(btn => {
+        btn.classList.toggle('active', days.includes(Number(btn.getAttribute('data-day'))));
+      });
+    }
+
+    function openTaskModal(taskId = null, defaultCatId = null, defaultDate = null) {
+      const select = document.getElementById('task-category');
+      select.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`).join('');
+      if (!state.categories.length) { showToast('Create a category first.'); return; }
+      const delBtn = document.getElementById('delete-task-btn');
+      confirmDeleteTask = false; delBtn.textContent = 'Delete Task';
+      if (taskId) {
+        const task = state.tasks.find(t => t.id === taskId); if (!task) return;
+        const mode = getRepeatMode(task);
+        document.getElementById('task-modal-title').textContent = 'Edit Task';
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title || '';
+        document.getElementById('task-category').value = task.originalCategoryId || task.categoryId;
+        document.getElementById('task-date').value = task.date || getTodayDateString();
+        document.getElementById('task-time').value = task.time || '';
+        document.getElementById('task-repeat').value = mode;
+        document.getElementById('task-notes').value = task.notes || '';
+        syncWeekdayPicker(mode, Array.isArray(task.repeatDays) ? task.repeatDays : []);
+        delBtn.style.display = 'inline-flex';
+      } else {
+        document.getElementById('task-modal-title').textContent = 'New Task';
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-title').value = '';
+        document.getElementById('task-category').value = defaultCatId || state.categories[0].id;
+        document.getElementById('task-date').value = defaultDate || getTodayDateString();
+        document.getElementById('task-time').value = '';
+        document.getElementById('task-repeat').value = 'none';
+        document.getElementById('task-notes').value = '';
+        syncWeekdayPicker('none', []);
+        delBtn.style.display = 'none';
+      }
+      openModal('task-modal');
+    }
+
+    function restoreFromParsed(parsed) {
+      if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.categories)) { showToast('Invalid backup format.'); return false; }
+      parsed.tasks.forEach(normalizeTask);
+      parsed.categories.forEach(c => { if (!c.icon) c.icon = '📌'; });
+      if (!Array.isArray(parsed.notes)) parsed.notes = createDefaultNotes();
+      if (!Array.isArray(parsed.bins)) parsed.bins = createDefaultBins();
+      if (!Array.isArray(parsed.vehicles)) parsed.vehicles = createDefaultVehicles();
+      state = parsed; saveState(); resetDailyTasks(false);
+      render(); renderNotes(); renderBins(); renderVehicles();
+      showToast('Backup restored!'); return true;
+    }
+
+    function checkRemindersAndRollover() {
+      if (resetDailyTasks(false)) return;
+      if (!state.notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const today = getTodayDateString();
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.tasks.forEach(task => {
+        if (task.completed || !task.time || (task.date && task.date !== today)) return;
+        const key = `${today}|${task.id}|${task.time}`;
+        if (task.time === currentTime && !notifiedKeys.has(key)) {
+          notifiedKeys.add(key); new Notification('Orbit Tasks', { body: task.title });
+        }
+      });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close'))));
+      document.querySelectorAll('.view-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('week-clear-btn').addEventListener('click', () => { weekFilterDate = null; render(); });
+
+      document.getElementById('fab-action').addEventListener('click', () => {
+        if (activeTab === 'notes') openNoteModal(null);
+        else if (activeTab === 'bins') openBinModal(null);
+        else if (activeTab === 'car') openVehicleModal(null);
+        else openTaskModal(null, null, weekFilterDate);
+      });
+
+      document.getElementById('add-note-btn').addEventListener('click', () => openNoteModal(null));
+      document.getElementById('add-bin-btn').addEventListener('click', () => openBinModal(null));
+      document.getElementById('add-vehicle-btn').addEventListener('click', () => openVehicleModal(null));
+
+      document.getElementById('note-type-select').addEventListener('change', e => {
+        document.getElementById('note-body-field').style.display = e.target.value === 'note' ? 'block' : 'none';
+      });
+      document.getElementById('note-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('note-id').value;
+        const title = document.getElementById('note-title-input').value.trim();
+        const type = document.getElementById('note-type-select').value;
+        const body = document.getElementById('note-body-input').value;
+        if (!title) return;
+        if (id) {
+          const note = state.notes.find(n => n.id === id);
+          if (note) { note.title = title; note.type = type; note.body = body; if (!Array.isArray(note.items)) note.items = []; }
+        } else { state.notes.unshift({ id: uid('note'), title, type, body, items: [] }); }
+        saveState(); closeModal('note-modal'); renderNotes(); showToast(id ? 'Updated' : 'Saved');
+      });
+      document.getElementById('delete-note-btn').addEventListener('click', () => {
+        const id = document.getElementById('note-id').value; if (!id) return;
+        if (!confirmDeleteNote) { confirmDeleteNote = true; document.getElementById('delete-note-btn').textContent = 'Confirm Delete'; return; }
+        state.notes = state.notes.filter(n => n.id !== id);
+        saveState(); closeModal('note-modal'); renderNotes(); showToast('Deleted');
+      });
+
+      document.getElementById('bin-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('bin-id').value;
+        const name = document.getElementById('bin-name').value.trim();
+        const color = document.getElementById('bin-color').value;
+        const freq = document.getElementById('bin-freq').value;
+        const nextDate = document.getElementById('bin-next-date').value;
+        const notes = document.getElementById('bin-notes').value;
+        if (!name || !nextDate) return;
+        if (id) {
+          const bin = state.bins.find(b => b.id === id);
+          if (bin) { bin.name = name; bin.color = color; bin.freq = freq; bin.nextDate = nextDate; bin.notes = notes; }
+        } else { state.bins.push({ id: uid('bin'), name, color, freq, nextDate, notes, lastPutOut: null }); }
+        saveState(); closeModal('bin-modal'); renderBins(); showToast(id ? 'Bin updated' : 'Bin added');
+      });
+      document.getElementById('delete-bin-btn').addEventListener('click', () => {
+        const id = document.getElementById('bin-id').value; if (!id) return;
+        if (!confirmDeleteBin) { confirmDeleteBin = true; document.getElementById('delete-bin-btn').textContent = 'Confirm Delete'; return; }
+        state.bins = state.bins.filter(b => b.id !== id);
+        saveState(); closeModal('bin-modal'); renderBins(); showToast('Bin deleted');
+      });
+
+      document.getElementById('vehicle-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('vehicle-id').value;
+        const name = document.getElementById('vehicle-name').value.trim();
+        const plate = document.getElementById('vehicle-plate').value.trim();
+        const regoDate = document.getElementById('vehicle-rego').value;
+        const wofDate = document.getElementById('vehicle-wof').value;
+        const serviceDate = document.getElementById('vehicle-service').value;
+        const notes = document.getElementById('vehicle-notes').value;
+        if (!name) return;
+        if (id) {
+          const v = state.vehicles.find(x => x.id === id);
+          if (v) { v.name = name; v.plate = plate; v.regoDate = regoDate; v.wofDate = wofDate; v.serviceDate = serviceDate; v.notes = notes; }
+        } else { state.vehicles.push({ id: uid('veh'), name, plate, regoDate, wofDate, serviceDate, notes }); }
+        saveState(); closeModal('vehicle-modal'); renderVehicles(); showToast(id ? 'Vehicle updated' : 'Vehicle added');
+      });
+      document.getElementById('delete-vehicle-btn').addEventListener('click', () => {
+        const id = document.getElementById('vehicle-id').value; if (!id) return;
+        if (!confirmDeleteVehicle) { confirmDeleteVehicle = true; document.getElementById('delete-vehicle-btn').textContent = 'Confirm Delete'; return; }
+        state.vehicles = state.vehicles.filter(x => x.id !== id);
+        saveState(); closeModal('vehicle-modal'); renderVehicles(); showToast('Vehicle deleted');
+      });
+
+      document.getElementById('focus-toggle-btn').addEventListener('click', () => { focusRunning = !focusRunning; updateFocusUI(); });
+      document.getElementById('focus-reset-btn').addEventListener('click', () => { focusRemainingSec = focusInitialSec; focusRunning = false; updateFocusUI(); });
+      document.getElementById('focus-close-btn').addEventListener('click', () => { focusRunning = false; clearInterval(focusInterval); document.getElementById('focus-bar').classList.remove('open'); });
+
+      document.getElementById('open-settings-btn').addEventListener('click', () => { renderThemes(); renderBgGallery(); openModal('settings-modal'); });
+      document.getElementById('open-calendar-btn').addEventListener('click', () => { calSelectedDate = getTodayDateString(); calViewDate = new Date(); renderCalendar(); openModal('calendar-modal'); });
+      document.getElementById('cal-prev-btn').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); });
+      document.getElementById('cal-next-btn').addEventListener('click', () => { calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar(); });
+      document.getElementById('cal-add-task-btn').addEventListener('click', () => { closeModal('calendar-modal'); openTaskModal(null, null, calSelectedDate); });
+      document.getElementById('add-cat-btn').addEventListener('click', () => openCategoryModal(null));
+      document.getElementById('task-repeat').addEventListener('change', e => syncWeekdayPicker(e.target.value, []));
+      document.querySelectorAll('#weekday-picker .weekday-pill').forEach(btn => btn.addEventListener('click', () => btn.classList.toggle('active')));
+
+      document.getElementById('move-overdue-btn').addEventListener('click', () => {
+        const today = getTodayDateString(); let moved = 0;
+        state.tasks.forEach(task => { if (isTaskOverdue(task)) { task.date = today; moved += 1; } });
+        if (moved > 0) { saveState(); render(); showToast(`Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to Today`); }
+      });
+
+      document.getElementById('delete-task-btn').addEventListener('click', () => {
+        const id = document.getElementById('task-id').value; if (!id) return;
+        if (!confirmDeleteTask) { confirmDeleteTask = true; document.getElementById('delete-task-btn').textContent = 'Confirm Delete'; return; }
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState(); closeModal('task-modal'); render(); showToast('Task deleted');
+      });
+
+      document.getElementById('task-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('task-id').value;
+        const title = document.getElementById('task-title').value.trim();
+        const categoryId = document.getElementById('task-category').value;
+        const date = document.getElementById('task-date').value;
+        const time = document.getElementById('task-time').value;
+        const repeat = document.getElementById('task-repeat').value;
+        const notes = document.getElementById('task-notes').value;
+        const repeatDays = repeat === 'custom'
+          ? Array.from(document.querySelectorAll('#weekday-picker .weekday-pill.active')).map(b => Number(b.getAttribute('data-day')))
+          : (repeat === 'weekdays' ? [1,2,3,4,5] : []);
+        const repeatDaily = repeat !== 'none';
+        if (!title) return;
+        if (id) {
+          const task = state.tasks.find(t => t.id === id);
+          if (task) {
+            task.title = title; task.categoryId = categoryId; task.originalCategoryId = categoryId;
+            task.date = date; task.time = time; task.repeat = repeat; task.repeatDays = repeatDays; task.repeatDaily = repeatDaily;
+            task.notes = notes;
+          }
+        } else {
+          state.tasks.push({ id: uid('task'), title, categoryId, originalCategoryId: categoryId, date, time, repeat, repeatDays, repeatDaily, streak: 0, lastCompletedDate: null, notes, completed: false, steps: [] });
+        }
+        saveState(); closeModal('task-modal'); render(); showToast(id ? 'Task updated' : 'Task added');
+      });
+
+      document.getElementById('category-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('edit-cat-id').value;
+        const name = document.getElementById('edit-cat-name').value.trim();
+        if (!name) return;
+        if (id) {
+          const cat = state.categories.find(c => c.id === id);
+          if (cat) { cat.name = name; cat.icon = selectedIcon; }
+        } else { state.categories.push({ id: uid('cat'), name, icon: selectedIcon }); }
+        saveState(); closeModal('category-modal'); render(); showToast(id ? 'Category updated' : 'Category created');
+      });
+
+      document.getElementById('delete-cat-btn').addEventListener('click', () => {
+        const id = document.getElementById('edit-cat-id').value;
+        if (!state.categories.some(c => c.id === id)) return;
+        state.categories = state.categories.filter(c => c.id !== id);
+        state.tasks = state.tasks.filter(t => t.categoryId !== id && t.originalCategoryId !== id);
+        saveState(); closeModal('category-modal'); render(); showToast('Category deleted');
+      });
+
+      document.querySelectorAll('[data-bg-tab]').forEach(tab => tab.addEventListener('click', () => {
+        currentBgTab = tab.getAttribute('data-bg-tab');
+        document.querySelectorAll('[data-bg-tab]').forEach(t => t.classList.toggle('active', t === tab));
+        renderBgGallery();
+      }));
+      document.getElementById('bg-upload').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        try { applyCustomBg(await compressImage(file, 2400, 0.92)); showToast('Background uploaded!'); }
+        catch (err) { showToast('Could not read image.'); }
+        e.target.value = '';
+      });
+      document.getElementById('bg-reset-btn').addEventListener('click', () => { applyBgPreset('svg-planet-horizon'); showToast('Default background restored.'); });
+      document.getElementById('overlay-slider').addEventListener('input', e => { applyOverlay(e.target.value); try { localStorage.setItem(OVERLAY_STORAGE_KEY, e.target.value); } catch (err) {} });
+      document.getElementById('card-opacity-slider').addEventListener('input', e => { applyCardOpacity(e.target.value); try { localStorage.setItem(CARD_OPACITY_KEY, e.target.value); } catch (err) {} });
+      document.getElementById('manual-reset-btn').addEventListener('click', () => { resetDailyTasks(true); showToast('Repeating tasks reset for today!'); });
+      document.getElementById('notifications-toggle').addEventListener('change', async e => {
+        if (e.target.checked) {
+          if (!('Notification' in window)) { showToast('Notifications not supported in this browser.'); e.target.checked = false; return; }
+          if ((await Notification.requestPermission()) !== 'granted') { showToast('Notification permission denied.'); e.target.checked = false; return; }
+        }
+        state.notificationsEnabled = e.target.checked; saveState();
+      });
+
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a');
+        a.href = url; a.download = 'orbit-tasks-backup.json';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('Backup exported');
+      });
+      document.getElementById('import-json-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { try { restoreFromParsed(JSON.parse(reader.result)); } catch (err) { showToast('Could not parse JSON file.'); } };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('copy-backup-btn').addEventListener('click', () => {
+        const json = JSON.stringify(state, null, 2);
+        document.getElementById('paste-backup-area').value = json;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(json).then(() => showToast('Backup copied to clipboard!')).catch(() => showToast('Select & copy from the box below.'));
+        } else showToast('Select & copy from the box below.');
+      });
+      document.getElementById('restore-paste-btn').addEventListener('click', () => {
+        const raw = document.getElementById('paste-backup-area').value.trim();
+        if (!raw) { showToast('Paste a JSON backup first.'); return; }
+        try { restoreFromParsed(JSON.parse(raw)); } catch (err) { showToast('Invalid JSON text.'); }
+      });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) resetDailyTasks(false); });
+    }
+
+    function init() {
+      loadAppearance();
+      resetDailyTasks(false);
+      bindEvents();
+      render();
+      renderNotes();
+      renderBins();
+      renderVehicles();
+      setInterval(checkRemindersAndRollover, 20000);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  </script>
+</body>
+</html>
